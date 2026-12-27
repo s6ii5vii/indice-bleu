@@ -1,4 +1,4 @@
-"""Tests of whether the score means anything (see docs/methodology/evaluation.md).
+"""Tests of whether the score means anything (see docs/methodology.md).
 
 * ``split_half_reliability`` – is a metric a stable player trait or noise?
 * ``redundancy`` – are two scored metrics measuring the same thing?

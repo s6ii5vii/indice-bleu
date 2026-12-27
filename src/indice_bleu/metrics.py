@@ -9,7 +9,7 @@ Computation happens in two steps:
 
 1. ``player_match_counts`` – additive counts per player per match (sums are
    safe to aggregate across matches; rates are never averaged).
-2. ``aggregate`` + ``rates`` – sum counts over a scope, then divide by the
+2. ``aggregate`` + ``metric_num_den`` – sum counts over a scope, then divide by the
    metric's denominator (minutes/90 or another count).
 """
 
@@ -253,14 +253,3 @@ def metric_num_den(agg: pd.DataFrame, m: Metric) -> tuple[pd.Series, pd.Series]:
     num = agg[m.numerator].astype(float)
     den = agg["minutes"] / 90.0 if m.denominator == "p90" else agg[m.denominator].astype(float)
     return num, den
-
-
-def raw_rates(agg: pd.DataFrame, measured_only: bool = True) -> pd.DataFrame:
-    out = agg[["player_id", "player", "team", "primary_role", "minutes", "matches"]].copy()
-    for m in REGISTRY:
-        if m.status != "measured":
-            continue
-        num, den = metric_num_den(agg, m)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            out[m.id] = np.where(den > 0, num / den, np.nan)
-    return out

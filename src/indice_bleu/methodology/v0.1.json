@@ -1,6 +1,6 @@
 {
   "version": "0.1.0",
-  "description": "First Indice Bleu methodology. Weights are starting hypotheses, not findings; see docs/methodology/scoring-v0.1.md.",
+  "description": "First Indice Bleu methodology. Weights are starting hypotheses, not findings.",
   "min_minutes_peer": 450,
   "reliability_k_minutes": 900,
   "category_weights": {

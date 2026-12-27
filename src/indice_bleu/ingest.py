@@ -66,13 +66,6 @@ class StatsBombOpenData:
     def lineups(self, match_id: int) -> list[dict]:
         return self._get(f"lineups/{match_id}.json")
 
-    def three_sixty(self, match_id: int) -> list[dict] | None:
-        """360 freeze frames, or None if the match has no 360 release."""
-        try:
-            return self._get(f"three-sixty/{match_id}.json")
-        except FileNotFoundError:
-            return None
-
     # -- internals ----------------------------------------------------
     def _get(self, rel: str):
         path = self.cache_dir / rel

@@ -1,6 +1,6 @@
 import numpy as np
 
-from helpers import TEAM_A, TEAM_B, ev
+from helpers import ev
 from indice_bleu.events import flatten_events
 from indice_bleu.geometry import in_box, is_progressive
 

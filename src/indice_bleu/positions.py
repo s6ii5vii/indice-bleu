@@ -20,17 +20,6 @@ ROLE_GROUPS = {
 
 POSITION_TO_GROUP = {pos: grp for grp, positions in ROLE_GROUPS.items() for pos in positions}
 
-ROLE_LABELS = {
-    "GK": "Goalkeeper",
-    "CB": "Centre-back",
-    "FB": "Full-back / wing-back",
-    "DM": "Defensive midfielder",
-    "CM": "Central midfielder",
-    "AM": "Attacking midfielder",
-    "W": "Winger / wide midfielder",
-    "ST": "Striker",
-}
-
 
 def role_group(position_name: str | None) -> str | None:
     if position_name is None:
