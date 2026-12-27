@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import numpy as np
 
-PITCH_LENGTH = 120.0
-PITCH_WIDTH = 80.0
 GOAL_CENTRE = (120.0, 40.0)
 
 # Penalty area: 18 yards deep, 44 yards wide, centred on the goal.

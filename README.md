@@ -11,8 +11,6 @@ movement, underutilisation) are shown as gaps, never simulated.
 validated end to end on StatsBomb Open Data (UEFA Euro 2024). There is no
 web UI yet, deliberately.
 
-Start here: **[docs/00-product-analysis.md](docs/00-product-analysis.md)**.
-
 ## Key finding so far
 Free open data contains **~194 minutes of Barcola (none for PSG), 0 of
 Olise and ~108 of Cherki**. The three case studies need licensed
@@ -35,12 +33,9 @@ input hashes, the git SHA and the methodology fingerprint. `data/` is
 git-ignored. Set `INDICE_BLEU_DATA` to relocate both.
 
 ## Documentation
-* [Product & research analysis](docs/00-product-analysis.md)
-* [Data sources & licensing](docs/data-sources.md)
-* [Definitions](docs/methodology/definitions.md)
-* [Scoring methodology v0.1](docs/methodology/scoring-v0.1.md)
-* [Evaluation & first results](docs/methodology/evaluation.md)
-* [Case study 1: Barcola plan](docs/case-studies/barcola-plan.md)
+* [Product plan](docs/product-plan.md): vision, architecture, roadmap, case studies
+* [Data sources](docs/data-sources.md): licensing, coverage and limits
+* [Methodology](docs/methodology.md): definitions, scoring and evaluation results
 
 ## Data attribution
 Analyses built on StatsBomb Open Data: data provided by **StatsBomb (Hudl)**.

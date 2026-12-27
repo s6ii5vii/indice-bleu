@@ -66,18 +66,13 @@ def flatten_events(raw: list[dict], match_id: int) -> pd.DataFrame:
                 "duration": e.get("duration"),
                 "related_events": tuple(e.get("related_events", ()) or ()),
                 # pass details
-                "pass_recipient_id": _name(sub, "recipient", "id") if etype == "Pass" else None,
-                "pass_height": _name(sub, "height", "name") if etype == "Pass" else None,
-                "pass_cross": bool(sub.get("cross", False)) if etype == "Pass" else False,
                 "pass_cut_back": bool(sub.get("cut_back", False)) if etype == "Pass" else False,
                 "pass_through_ball": bool(sub.get("through_ball", False)) if etype == "Pass" else False,
-                "pass_switch": bool(sub.get("switch", False)) if etype == "Pass" else False,
                 "pass_shot_assist": bool(sub.get("shot_assist", False)) if etype == "Pass" else False,
                 "pass_goal_assist": bool(sub.get("goal_assist", False)) if etype == "Pass" else False,
                 "pass_assisted_shot_id": sub.get("assisted_shot_id") if etype == "Pass" else None,
                 # shot details
                 "shot_xg": float(sub["statsbomb_xg"]) if etype == "Shot" and "statsbomb_xg" in sub else np.nan,
-                "shot_key_pass_id": sub.get("key_pass_id") if etype == "Shot" else None,
                 # playing-time events
                 "xi_player_ids": tuple(p["player"]["id"] for p in e.get("tactics", {}).get("lineup", []))
                 if etype == "Starting XI" else (),

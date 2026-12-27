@@ -3,6 +3,7 @@
 Layers (kept as separate modules on purpose):
 
 * ``ingest``      raw data acquisition + provenance (no football logic)
+* ``geometry``    pitch zones and the progressive-action definition
 * ``events``      flatten provider events into one canonical table
 * ``minutes``     playing time and on-pitch intervals from lineups
 * ``positions``   provider positions -> Indice Bleu role groups
@@ -11,6 +12,8 @@ Layers (kept as separate modules on purpose):
 * ``scoring``     peer-group normalisation and the 0-100 Indice Bleu score
 * ``evaluation``  reliability, redundancy and weight-sensitivity tests
 * ``coverage``    what data actually exists for a player
+* ``pipeline``    reproducible competition build + manifest
+* ``cli``         the ``indice-bleu`` command
 """
 
 __version__ = "0.1.0"
