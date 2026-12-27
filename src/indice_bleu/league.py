@@ -178,7 +178,9 @@ def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, dra
             f"{p.player} ({p.minutes:.0f})" for p in short.itertuples()) + ". Lower --min-minutes to include them.")
 
     method = Methodology.load()
-    method = Methodology.from_dict({**method.raw, "min_minutes_peer": min_minutes})
+    # Totals have no locations, so the counts that possession value replaced stand in for it.
+    method = Methodology.from_dict({**method.raw, "min_minutes_peer": min_minutes,
+                                    "metrics": method.raw["season_total_metrics"]})
     ids, roles = chosen["player_id"].tolist(), sorted(chosen["primary_role"].unique())
     known = agg[agg["primary_role"].notna()]
     own = score_players(known, method)["scores"].set_index("player_id")

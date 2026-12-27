@@ -7,8 +7,8 @@ reproducible metrics. Every score shows its sample size, reliability, data
 coverage and methodology version. Features the data cannot support (off-ball
 movement, underutilisation) are shown as gaps, never simulated.
 
-**Status:** Phase 1 (data foundation) + first scoring methodology (v0.1),
-validated end to end on StatsBomb Open Data (UEFA Euro 2024), plus a first
+**Status:** Phase 1 (data foundation) + scoring methodology v0.2, tested on
+StatsBomb Open Data (Ligue 1 and Premier League 2015/16, UEFA Euro 2024), plus a first
 league-season comparison of Barcola, Olise and Cherki. There is no web UI
 yet, deliberately. The project uses free data only.
 
@@ -17,12 +17,14 @@ Against 276 wingers and attacking midfielders in the top five leagues:
 
 | | Score | Attacking | Creativity | Progression | Defending | Team-adjusted |
 |---|---|---|---|---|---|---|
-| Olise | 87 | 82 | 98 | 86 | 75 | 69 |
-| Barcola | 79 | 99 | 82 | 63 | 62 | 61 |
-| Cherki | 79 | 70 | 99 | 83 | 37 | 73 |
+| Olise | 91 | 91 | 97 | 91 | 76 | 72 |
+| Barcola | 81 | 99 | 80 | 72 | 62 | 62 |
+| Cherki | 80 | 75 | 99 | 84 | 36 | 74 |
 
 The plain score puts Olise first. Once the dominance of PSG and Bayern is
-removed, Cherki and Olise lead and Barcola is third.
+removed, Olise and Cherki are level and Barcola is third.
+The score describes how players contribute; plain xG + xA still predicts
+results at least as well.
 [How to read this](docs/methodology.md#league-season-comparison-202425).
 
 ## Quick start

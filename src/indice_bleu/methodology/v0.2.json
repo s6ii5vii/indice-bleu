@@ -1,0 +1,34 @@
+{
+  "version": "0.2.0",
+  "description": "Possession value replaces four location counts; noisy metrics dropped; shrinkage estimated on Ligue 1 2015/16. Category weights are still hypotheses.",
+  "min_minutes_peer": 450,
+  "reliability_k_minutes": 460,
+  "category_weights": {
+    "W": {"attacking": 0.25, "creativity": 0.25, "progression": 0.25, "defending": 0.1, "off_ball": 0.15},
+    "AM": {"attacking": 0.2, "creativity": 0.3, "progression": 0.25, "defending": 0.1, "off_ball": 0.15},
+    "ST": {"attacking": 0.4, "creativity": 0.15, "progression": 0.1, "defending": 0.1, "off_ball": 0.25},
+    "CM": {"attacking": 0.1, "creativity": 0.25, "progression": 0.3, "defending": 0.25, "off_ball": 0.1},
+    "DM": {"attacking": 0.05, "creativity": 0.15, "progression": 0.3, "defending": 0.4, "off_ball": 0.1},
+    "FB": {"attacking": 0.05, "creativity": 0.25, "progression": 0.25, "defending": 0.35, "off_ball": 0.1},
+    "CB": {"attacking": 0.05, "creativity": 0.1, "progression": 0.25, "defending": 0.5, "off_ball": 0.1}
+  },
+  "metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "pass_value_p90",
+    "carry_value_p90", "dribbles_won_p90", "pressured_pass_completion", "turnover_rate",
+    "pressures_padj_p90", "final_third_pressures_padj_p90", "recoveries_padj_p90",
+    "tackles_interceptions_padj_p90", "dribbled_past_p90"
+  ],
+  "season_total_metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "prog_passes_p90",
+    "prog_carries_p90", "dribbles_won_p90", "pressured_pass_completion", "turnover_rate",
+    "pressures_padj_p90", "final_third_pressures_padj_p90", "recoveries_padj_p90",
+    "tackles_interceptions_padj_p90", "dribbled_past_p90"
+  ],
+  "prior_strength": {
+    "np_xg_p90": 690, "box_receipts_p90": 610, "xa_p90": 1000,
+    "pass_value_p90": 540, "prog_passes_p90": 330, "carry_value_p90": 230,
+    "dribbles_won_p90": 490, "pressured_pass_completion": 81, "turnover_rate": 360,
+    "pressures_padj_p90": 210, "final_third_pressures_padj_p90": 410, "recoveries_padj_p90": 560,
+    "tackles_interceptions_padj_p90": 670, "dribbled_past_p90": 860, "prog_carries_p90": 220
+  }
+}

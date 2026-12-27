@@ -14,25 +14,38 @@ from .metrics import METRICS, aggregate, metric_num_den
 from .scoring import Methodology, headline_from_categories, score_players
 
 
-def split_half_reliability(counts: pd.DataFrame, min_minutes_half: float = 180.0) -> pd.DataFrame:
-    """Odd vs even matches per player; Spearman-Brown corrected correlation."""
+def split_half_reliability(counts: pd.DataFrame, min_minutes_half: float = 180.0,
+                           method: Methodology | None = None) -> pd.DataFrame:
+    """Odd vs even matches per player; Spearman-Brown corrected correlation.
+
+    Correlations are taken *within* roles (each role's mean removed), because
+    scores compare players with role peers. Pooling roles would credit a
+    metric for merely telling centre-backs from wingers. ``prior_strength`` is
+    the shrinkage this implies, in minutes or denominator units.
+    """
+    scored = {m.id for m in (method or Methodology.load()).scored_metrics()}
     counts = counts.sort_values(["player_id", "match_id"]).copy()
     counts["half"] = counts.groupby("player_id").cumcount() % 2
     a = aggregate(counts[counts["half"] == 0]).set_index("player_id")
     b = aggregate(counts[counts["half"] == 1]).set_index("player_id")
+    role = aggregate(counts).set_index("player_id")["primary_role"]
     ids = a.index.intersection(b.index)
-    ids = ids[(a.loc[ids, "minutes"] >= min_minutes_half) & (b.loc[ids, "minutes"] >= min_minutes_half)]
+    ids = ids[(a.loc[ids, "minutes"] >= min_minutes_half) & (b.loc[ids, "minutes"] >= min_minutes_half)
+              & role[ids].ne("GK")]
     rows = []
     for m in METRICS.values():
         if m.status != "measured":
             continue
-        na, da = metric_num_den(a.loc[ids], m)
-        nb, db = metric_num_den(b.loc[ids], m)
-        ra, rb = (na / da).replace([np.inf, -np.inf], np.nan), (nb / db).replace([np.inf, -np.inf], np.nan)
-        ok = ra.notna() & rb.notna()
-        r = np.corrcoef(ra[ok], rb[ok])[0, 1] if ok.sum() >= 10 else np.nan
-        sb = 2 * r / (1 + r) if not np.isnan(r) and r > -1 else np.nan
-        rows.append({"metric": m.id, "scored": m.scored, "players": int(ok.sum()), "r_half": r, "reliability": sb})
+        (na, da), (nb, db) = metric_num_den(a.loc[ids], m), metric_num_den(b.loc[ids], m)
+        rates = pd.DataFrame({"a": na / da, "b": nb / db}).replace([np.inf, -np.inf], np.nan).dropna()
+        r = np.nan
+        if len(rates) >= 10:
+            within = rates - rates.groupby(role[rates.index]).transform("mean")
+            r = within["a"].corr(within["b"])
+        size = pd.concat([da, db]).mean() * (90 if m.denominator == "p90" else 1)
+        rows.append({"metric": m.id, "scored": m.id in scored, "players": len(rates), "r_half": r,
+                     "reliability": 2 * r / (1 + r) if r > -1 else np.nan,
+                     "prior_strength": size * (1 - r) / r if r > 0 else np.nan})
     return pd.DataFrame(rows).sort_values("reliability", ascending=False)
 
 

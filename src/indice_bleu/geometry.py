@@ -18,7 +18,7 @@ BOX_Y_MAX = 62.0
 
 FINAL_THIRD_X_MIN = 80.0
 
-# Progressive action (methodology v0.1, a hypothesis to be validated):
+# Progressive action (a hypothesis to be validated):
 # the action must end at most PROGRESSIVE_RATIO x its starting distance from
 # the goal centre AND move the ball at least PROGRESSIVE_MIN_FORWARD yards
 # up the pitch. The forward minimum stops tiny touches near goal qualifying.

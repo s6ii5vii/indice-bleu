@@ -1,6 +1,6 @@
 """Map provider positions to Indice Bleu role groups (peer groups).
 
-Peer groups are deliberately coarse in v0.1 so they contain enough players
+Peer groups are deliberately coarse so they contain enough players
 to normalise against. They are hypotheses: e.g. a "Left Midfield" in a 4-4-2
 is grouped with wingers, which may be wrong for very defensive wide players.
 """

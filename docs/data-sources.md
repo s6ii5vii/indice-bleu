@@ -52,7 +52,7 @@
 
 | Source | What it adds | Access | Notes |
 |---|---|---|---|
-| StatsBomb 2015/16 leagues | near-complete Premier League, La Liga, Serie A, Ligue 1 events | already supported | Best test bed for v0.2: full peer pools. |
+| StatsBomb 2015/16 La Liga, Serie A | near-complete seasons of events | already supported | Kept unseen, to judge v0.3. Ligue 1 and the Premier League are used up. |
 | [Impect open data](https://github.com/ImpectAPI/open-data) | all of Bundesliga 2023/24, with bypassed opponents | open, non-commercial | No raw redistribution; do not replicate their metrics. Before Olise joined Bayern. |
 | [Wyscout / Pappalardo](https://figshare.com/collections/Soccer_match_event_dataset/4415000) | 2017/18 top-five leagues, World Cup 2018, Euro 2016 events | CC BY 4.0 | Clearest licence. |
 | [PFF FC World Cup 2022](https://www.blog.fc.pff.com/blog/pff-fc-release-2022-world-cup-data) | tracking + events, all 64 matches | free, request form | Only free route to off-ball data on French stars. |

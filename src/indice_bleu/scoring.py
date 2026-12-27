@@ -1,4 +1,4 @@
-"""The Indice Bleu score (methodology v0.1).
+"""The Indice Bleu score.
 
 Pipeline, for every measured & scored metric:
 
@@ -24,13 +24,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import resources
 
 import numpy as np
 import pandas as pd
 
-from .metrics import CATEGORIES, REGISTRY, Metric, metric_num_den
+from .metrics import CATEGORIES, METRICS, REGISTRY, Metric, metric_num_den
 
 SCORED_CATEGORIES = [c for c in CATEGORIES if c != "context"]
 
@@ -45,7 +45,7 @@ class Methodology:
     raw: dict
 
     @classmethod
-    def load(cls, version: str = "v0.1") -> "Methodology":
+    def load(cls, version: str = "v0.2") -> "Methodology":
         text = resources.files("indice_bleu.methodology").joinpath(f"{version}.json").read_text()
         return cls.from_dict(json.loads(text))
 
@@ -59,7 +59,10 @@ class Methodology:
         return hashlib.sha256(json.dumps(self.raw, sort_keys=True).encode()).hexdigest()[:12]
 
     def scored_metrics(self) -> list[Metric]:
-        return [m for m in REGISTRY if m.scored and m.status == "measured"]
+        """Metrics listed in the config (v0.1 predates the list), with its prior strengths."""
+        names = self.raw.get("metrics") or [m.id for m in REGISTRY if m.scored]
+        prior = self.raw.get("prior_strength", {})
+        return [replace(METRICS[n], prior_strength=prior.get(n, METRICS[n].prior_strength)) for n in names]
 
 
 def _check_no_double_counting(metrics: list[Metric]) -> None:

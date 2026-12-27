@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from indice_bleu.evaluation import split_half_reliability
 from indice_bleu.league import compare, match_roles, season_counts
 from indice_bleu.metrics import COUNT_COLUMNS, METRICS, REGISTRY
 from indice_bleu.scoring import Methodology, _check_no_double_counting, score_players
@@ -29,6 +30,19 @@ def test_registry_is_consistent():
             assert not m.scored, f"{m.id} is not measured and must not be scored"
     assert not any(m.scored for m in REGISTRY if m.category == "context")
     _check_no_double_counting([m for m in REGISTRY if m.scored])
+
+
+def test_every_methodology_is_valid_and_v01_is_frozen():
+    for version in ("v0.1", "v0.2"):
+        method = Methodology.load(version)
+        for names in (method.raw.get("metrics"), method.raw.get("season_total_metrics")):
+            metrics = Methodology.from_dict({**method.raw, "metrics": names}).scored_metrics()
+            _check_no_double_counting(metrics)
+            assert all(m.status == "measured" and m.category != "context" for m in metrics)
+    v01 = Methodology.load("v0.1")
+    assert v01.fingerprint == "cb4c89565c83" and len(v01.scored_metrics()) == 17
+    xg = next(m for m in Methodology.load("v0.2").scored_metrics() if m.id == "np_xg_p90")
+    assert xg.prior_strength == 690  # the config overrides the registry default
 
 
 def test_double_counting_guard():
@@ -114,9 +128,11 @@ def test_league_season_merges_clubs_and_keeps_missing_metrics_missing():
     assert agg.loc["A", ["team", "minutes", "np_xg", "primary_role"]].tolist() == ["Y", 2500, 5.0, "W"]
     assert agg.loc["B", "primary_role"] == "FB"  # a wing-back, not a winger
     assert agg["pressures"].isna().all()
-    scores = score_players(agg.reset_index())["scores"].set_index("player")
-    # 5 of 6 progression and 3 of 5 defending metrics are measured, off-ball none
-    assert scores.loc["A", "coverage"] == pytest.approx(0.25 + 0.25 + 0.25 * 5 / 6 + 0.10 * 3 / 5)
+    raw = Methodology.load().raw
+    totals = Methodology.from_dict({**raw, "metrics": raw["season_total_metrics"]})
+    scores = score_players(agg.reset_index(), totals)["scores"].set_index("player")
+    # 3 of 4 progression and 3 of 5 defending metrics are measured, off-ball none
+    assert scores.loc["A", "coverage"] == pytest.approx(0.25 + 0.25 + 0.25 * 3 / 4 + 0.10 * 3 / 5)
 
 
 def test_team_adjustment_removes_what_team_dominance_explains():
@@ -133,3 +149,14 @@ def test_team_adjustment_removes_what_team_dominance_explains():
         compare(agg, ["Nobody"])
     with pytest.raises(ValueError, match="Below 5000 minutes"):
         compare(agg, ["Dominant"], min_minutes=5000)
+
+
+def test_reliability_ignores_differences_between_roles():
+    rng = np.random.default_rng(0)
+    rows = [{**dict.fromkeys(COUNT_COLUMNS, 1.0), "player_id": p, "player": str(p), "team": "T", "started": True,
+             "role_group": "W" if p < 30 else "CB", "match_id": m, "minutes": 90.0,
+             "np_xg": (0.5 if p < 30 else 0.0) + rng.normal(0, 0.05),  # role level + noise, no player skill
+             "xa": p / 60 + rng.normal(0, 0.05)}  # a real, stable player trait
+            for p in range(60) for m in range(10)]
+    r = split_half_reliability(pd.DataFrame(rows)).set_index("metric")["reliability"]
+    assert r["np_xg_p90"] < 0.5 and r["xa_p90"] > 0.9

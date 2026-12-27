@@ -88,11 +88,15 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
    evaluation suite (split-half reliability, redundancy, weight
    sensitivity).
 3. **League-season comparison from free totals** (done): `indice-bleu compare`.
-   Next is scoring v0.2, tested on a full StatsBomb league season (2015/16).
-4. **Read-only API + three pages**: player profile, two-player comparison,
+4. **Scoring v0.2** (done): possession value in, noisy metrics out. Designed on
+   Ligue 1 2015/16 and checked on the Premier League, where it is as stable as
+   v0.1 but predicts no better.
+   **Next, v0.3:** learn the category weights from match results instead of
+   guessing them, and judge them on La Liga and Serie A 2015/16, unseen so far.
+5. **Read-only API + three pages**: player profile, two-player comparison,
    methodology page. Each number links to its definition, sample size and
    reliability.
-5. **Case study 1 (Barcola)** published as a research note with the evidence
+6. **Case study 1 (Barcola)** published as a research note with the evidence
    behind it, including where the evidence is inconclusive.
 
 Explicitly **out of MVP**: computer vision, tracking-derived features,

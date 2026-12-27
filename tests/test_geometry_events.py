@@ -3,6 +3,7 @@ import numpy as np
 from helpers import ev
 from indice_bleu.events import flatten_events
 from indice_bleu.geometry import in_box, is_progressive
+from indice_bleu.value import fit_grid, location_value
 
 
 def test_progressive_requires_closer_and_forward():
@@ -40,3 +41,31 @@ def test_set_piece_pass_is_not_progressive():
     raw = [ev("Pass", player=7, loc=[60, 40], sub={"end_location": [100, 40], "type": {"name": "Free Kick"}})]
     df = flatten_events(raw, 1)
     assert df["is_set_piece_pass"].item() and not df["is_progressive"].item()
+
+
+def test_location_value_is_symmetric_and_peaks_at_goal():
+    assert np.isclose(location_value(90, 20), location_value(90, 60))
+    assert location_value(115, 40) > location_value(100, 40) > location_value(60, 40)
+    assert np.isnan(location_value(np.nan, 40))
+
+
+def test_value_added_credits_completed_open_play_moves_only():
+    move = {"end_location": [105, 40]}
+    df = flatten_events([
+        ev("Pass", player=7, loc=[80, 40], sub=move),
+        ev("Carry", player=7, loc=[105, 40], sub={"end_location": [80, 40]}),
+        ev("Pass", player=7, loc=[80, 40], sub={**move, "outcome": {"name": "Incomplete"}}),
+        ev("Pass", player=7, loc=[80, 40], sub={**move, "type": {"name": "Free Kick"}}),
+    ], match_id=1)
+    gain = float(location_value(105, 40) - location_value(80, 40))
+    assert np.allclose(df["value_added"], [gain, -gain, 0, 0])
+
+
+def test_grid_is_the_chance_quality_still_to_come_in_the_possession():
+    df = flatten_events([
+        ev("Pass", player=7, loc=[80, 40], sub={"end_location": [110, 40]}),
+        ev("Shot", player=9, loc=[110, 40], sub={"statsbomb_xg": 0.3, "outcome": {"name": "Saved"}}),
+        ev("Pass", player=9, loc=[80, 40], sub={"end_location": [70, 40]}),  # after the shot: nothing to come
+    ], match_id=1)
+    grid = fit_grid(df)
+    assert np.isclose(grid[14, 5], 0.3) and np.isclose(grid[10, 5], 0.15)

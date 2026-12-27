@@ -12,8 +12,12 @@ Outputs (under ``<data root>/derived/<competition>_<season>/``, see
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
+from itertools import repeat
+from multiprocessing import get_context
 from pathlib import Path
 
 import pandas as pd
@@ -21,7 +25,7 @@ import pandas as pd
 from . import __version__
 from .events import flatten_events
 from .ingest import StatsBombOpenData, data_root, file_sha256
-from .metrics import aggregate, player_match_counts
+from .metrics import COUNT_COLUMNS, aggregate, player_match_counts
 from .minutes import player_spells, team_minutes_check
 from .scoring import Methodology, score_players
 
@@ -40,25 +44,29 @@ def _git_sha() -> str | None:
         return None
 
 
+def _match_counts(src: StatsBombOpenData, match: dict) -> tuple[pd.DataFrame, list[dict], list[str]]:
+    mid = match["match_id"]
+    ev = flatten_events(src.events(mid), mid)
+    spells = player_spells(src.lineups(mid), ev, mid)
+    counts = player_match_counts(ev, spells).assign(match_date=match["match_date"])
+    quality = [f"match {mid} {r.team}: {r.minutes:.0f} player-minutes > {r.max_allowed:.0f}"
+               for r in team_minutes_check(spells, ev).itertuples()]
+    inputs = [{"file": f"{kind}/{mid}.json", "sha256": file_sha256(src.cache_dir / kind / f"{mid}.json")}
+              for kind in ("events", "lineups")]
+    return counts, inputs, quality
+
+
 def build_counts(src: StatsBombOpenData, competition_id: int, season_id: int,
                  progress=print) -> tuple[pd.DataFrame, list[dict], list[str]]:
     matches = src.matches(competition_id, season_id)
     all_counts, inputs, quality = [], [], []
-    for n, m in enumerate(matches, 1):
-        mid = m["match_id"]
-        ev = flatten_events(src.events(mid), mid)
-        spells = player_spells(src.lineups(mid), ev, mid)
-        bad = team_minutes_check(spells, ev)
-        quality += [f"match {mid} {r.team}: {r.minutes:.0f} player-minutes > {r.max_allowed:.0f}"
-                    for r in bad.itertuples()]
-        c = player_match_counts(ev, spells)
-        c["match_date"] = m["match_date"]
-        all_counts.append(c)
-        for kind in ("events", "lineups"):
-            p = src.cache_dir / kind / f"{mid}.json"
-            inputs.append({"file": f"{kind}/{mid}.json", "sha256": file_sha256(p)})
-        if progress and n % 10 == 0:
-            progress(f"  processed {n}/{len(matches)} matches")
+    with ProcessPoolExecutor(min(4, os.cpu_count() or 1), mp_context=get_context("spawn")) as pool:
+        for n, (c, i, q) in enumerate(pool.map(_match_counts, repeat(src), matches), 1):
+            all_counts.append(c)
+            inputs += i
+            quality += q
+            if progress and n % 50 == 0:
+                progress(f"  processed {n}/{len(matches)} matches")
     return pd.concat(all_counts, ignore_index=True), inputs, quality
 
 
@@ -98,4 +106,8 @@ def load_counts(competition_id: int, season_id: int, out_root: Path | None = Non
     path = derived_dir(competition_id, season_id, out_root) / "player_match_counts.csv"
     if not path.exists():
         raise FileNotFoundError(f"{path} not found; run `indice-bleu build {competition_id} {season_id}` first")
-    return pd.read_csv(path)
+    counts = pd.read_csv(path)
+    if missing := set(COUNT_COLUMNS) - set(counts.columns):
+        raise FileNotFoundError(f"{path} predates {', '.join(sorted(missing))}; "
+                                f"run `indice-bleu build {competition_id} {season_id}` again")
+    return counts

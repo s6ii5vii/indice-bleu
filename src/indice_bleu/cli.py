@@ -94,7 +94,7 @@ def main(argv=None):
         counts = _load_counts(args)
         agg = aggregate(counts)
         res = score_players(agg)
-        print("== split-half reliability (all roles) ==")
+        print("== split-half reliability (within roles) ==")
         print(split_half_reliability(counts).to_string(index=False))
         red = redundancy(res, args.role)
         scope = f"role {args.role}"

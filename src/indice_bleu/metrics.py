@@ -1,4 +1,4 @@
-"""Metric registry and computation (methodology v0.1).
+"""Metric registry and computation.
 
 Every metric is declared once with its definition, category, data
 requirement and whether it feeds the score. Metrics needing data we do not
@@ -42,7 +42,7 @@ class Metric:
     denominator: str = "p90"  # "p90" or the name of a count column
     prior_strength: float = 270.0  # minutes (p90) or denominator units for ratios
     higher_is_better: bool = True
-    scored: bool = True
+    scored: bool = True  # part of v0.1; later methodologies list their metrics
     requires: str = "events"  # events | events+360 | tracking | video
     status: str = "measured"  # measured | not_measured
     family: str | None = None  # metrics sharing a family must not both be scored
@@ -68,7 +68,11 @@ REGISTRY: list[Metric] = [
            "Sum of xG of non-penalty shots the player's pass directly set up.", "xa",
            family="chance_creation"),
     Metric("passes_into_box_p90", "Completed passes into the box / 90", "creativity",
-           "Open-play passes completed from outside into the penalty area.", "passes_into_box"),
+           "Open-play passes completed from outside into the penalty area.", "passes_into_box",
+           family="pass_value"),
+    Metric("pass_value_p90", "Value added by passing / 90", "creativity",
+           "Rise in possession value from completed open-play passes, in xG (value.py).", "pass_value",
+           scored=False, family="pass_value"),
     Metric("prog_passes_p90", "Progressive passes / 90", "creativity",
            "Completed open-play passes that end >=25% closer to goal and >=5 yd forward.", "prog_passes"),
     Metric("key_passes_p90", "Shot assists / 90", "creativity",
@@ -85,6 +89,8 @@ REGISTRY: list[Metric] = [
     # --- progression ------------------------------------------------------
     Metric("prog_carries_p90", "Progressive carries / 90", "progression",
            "Carries ending >=25% closer to goal and >=5 yd forward.", "prog_carries"),
+    Metric("carry_value_p90", "Value added by carrying / 90", "progression",
+           "Rise in possession value from carries, in xG (value.py).", "carry_value", scored=False),
     Metric("carries_into_box_p90", "Carries into the box / 90", "progression",
            "Carries starting outside and ending inside the penalty area.", "carries_into_box"),
     Metric("dribbles_won_p90", "Successful dribbles / 90", "progression",
@@ -148,7 +154,7 @@ COUNT_COLUMNS = [
     "dribbles_won", "on_ball_actions", "pressured_passes", "pressured_passes_complete", "turnovers",
     "pressures", "pressures_padj", "final_third_pressures_padj", "recoveries_padj",
     "tackles_interceptions_padj", "dribbled_past", "counterpressures", "prog_receptions",
-    "team_passes", "match_passes", "np_xg_plus_xa", "team_np_xg_on_pitch",
+    "team_passes", "match_passes", "np_xg_plus_xa", "team_np_xg_on_pitch", "pass_value", "carry_value",
 ]
 
 DEF_SUCCESS = {"Won", "Success", "Success In Play", "Success Out"}
@@ -231,6 +237,8 @@ def player_match_counts(events: pd.DataFrame, spells: pd.DataFrame) -> pd.DataFr
             "match_passes": total_passes,
             "np_xg_plus_xa": np_xg + xa,
             "team_np_xg_on_pitch": team_np_xg,
+            "pass_value": e.loc[is_pass, "value_added"].sum(),
+            "carry_value": e.loc[is_carry, "value_added"].sum(),
         })
     return pd.DataFrame(rows)
 
