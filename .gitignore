@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Indice Bleu local data (raw downloads and derived outputs are never committed)
+data/

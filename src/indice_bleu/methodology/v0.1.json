@@ -1,0 +1,16 @@
+{
+  "version": "0.1.0",
+  "description": "First Indice Bleu methodology. Weights are starting hypotheses, not findings; see docs/methodology/scoring-v0.1.md.",
+  "min_minutes_peer": 450,
+  "reliability_k_minutes": 900,
+  "category_weights": {
+    "W":  {"attacking": 0.25, "creativity": 0.25, "progression": 0.25, "defending": 0.10, "off_ball": 0.15},
+    "AM": {"attacking": 0.20, "creativity": 0.30, "progression": 0.25, "defending": 0.10, "off_ball": 0.15},
+    "ST": {"attacking": 0.40, "creativity": 0.15, "progression": 0.10, "defending": 0.10, "off_ball": 0.25},
+    "CM": {"attacking": 0.10, "creativity": 0.25, "progression": 0.30, "defending": 0.25, "off_ball": 0.10},
+    "DM": {"attacking": 0.05, "creativity": 0.15, "progression": 0.30, "defending": 0.40, "off_ball": 0.10},
+    "FB": {"attacking": 0.05, "creativity": 0.25, "progression": 0.25, "defending": 0.35, "off_ball": 0.10},
+    "CB": {"attacking": 0.05, "creativity": 0.10, "progression": 0.25, "defending": 0.50, "off_ball": 0.10}
+  },
+  "metric_weights": {}
+}
