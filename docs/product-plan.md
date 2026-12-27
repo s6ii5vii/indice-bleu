@@ -87,8 +87,8 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
    category scores and headline, with reliability and coverage. Plus the
    evaluation suite (split-half reliability, redundancy, weight
    sensitivity).
-3. **Licensed league-season data for at least Ligue 1 and Bundesliga** (next; this
-   decides whether the case studies can be answered at all).
+3. **League-season comparison from free totals** (done): `indice-bleu compare`.
+   Next is scoring v0.2, tested on a full StatsBomb league season (2015/16).
 4. **Read-only API + three pages**: player profile, two-player comparison,
    methodology page. Each number links to its definition, sample size and
    reliability.
@@ -160,7 +160,7 @@ wingers to his own team's attacking system?
 This is a hypothesis to test. The study must be able to conclude *no*, or
 *the data cannot tell*.
 
-### Data audit (done)
+### Event-data audit (done)
 
 `indice-bleu coverage Barcola` against StatsBomb Open Data:
 
@@ -173,10 +173,11 @@ This is a hypothesis to test. The study must be able to conclude *no*, or
 | Ligue 1 22/23 | Lyon v PSG (for Lyon) | 8 | LM |
 | **Total** | | **~194** | none for PSG |
 
-**Conclusion:** the question cannot be answered with open data. It needs
-Ligue 1 (and ideally Champions League) event data for PSG's seasons
-since 2023/24, **covering every team**, so that he can be compared with all
-Ligue 1 left wingers.
+**Conclusion:** open event data cannot answer the question. Free 2024/25
+season totals answer the individual half of it
+([results](methodology.md#league-season-comparison-202425)): elite chance
+getting, middling progression for his role, and a profile that benefits from
+PSG's dominance (as Olise's does from Bayern's, and more than Cherki's from Lyon's).
 
 ### Sub-questions → evidence → data needed
 
@@ -192,25 +193,14 @@ Ligue 1 left wingers.
 
 ### Incremental plan
 
-1. **Ingest** licensed Ligue 1 seasons through a provider adapter, mapped
-   onto the canonical event table. Run the minutes integrity checks.
-2. **Coverage report:** minutes by role and side, starts, opponents, and
-   team possession.
-3. **Baseline profile:** `indice-bleu profile` against Ligue 1 wingers,
-   with reliability, coverage and the weight-sensitivity interval.
-4. **Context splits:** by opponent block (opponent pass share as a proxy),
-   game state, home/away, and with/without key team-mates.
-5. **Relationships:** a left-side passing network, and xA/npxG generated in
-   combinations.
-6. **Opportunity panel:** how often he is found progressively, compared
-   with peers in high-possession teams. This is labelled *opportunity*,
-   never *underuse*.
-7. **Match evidence:** 5–10 selected sequences per finding (event plots;
-   clips only if licensed).
-8. **Write-up:** supported / contradicted / untestable. Peer-review it
-   internally before publishing.
-9. **If tracking is licensed:** add runs, space at reception and defender
-   attraction. Validate each feature on its own first.
+1. **Baseline profile** (done): 2024/25 totals against top-five-league peers,
+   with weight sensitivity and team adjustment.
+2. **Trend:** several seasons, to see which traits last (his 2024/25 dribble
+   success was well below his earlier seasons).
+3. **Off-ball:** build run and space metrics on open tracking data, then
+   apply them to France at World Cup 2022. Barcola was not in that squad, so
+   his own off-ball value stays untestable with free data.
+4. **Write-up:** supported / contradicted / untestable.
 
 ### What would count as an answer
 * "Most valuable to his team's attacking system" needs **both**:
@@ -225,8 +215,8 @@ Ligue 1 left wingers.
 
 ## Later case studies: Olise and Cherki
 
-**Olise.** Same pipeline on Bundesliga data. Additions: set-piece
-creation (already separated as `xa_set_piece`) and opponent-strength splits.
+**Olise.** First profile done from season totals. Open: separating set-piece
+creation, which the totals do not split, and opponent-strength splits.
 His "best winger in the world" question requires a **cross-league pool** with
 league-strength adjustment. That adjustment is an open methodological problem
 and will be presented as such.

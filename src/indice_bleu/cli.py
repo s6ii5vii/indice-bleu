@@ -4,6 +4,7 @@
     indice-bleu build 55 282                 # UEFA Euro 2024
     indice-bleu profile 55 282 "Barcola"
     indice-bleu evaluate 55 282 --role W
+    indice-bleu compare Barcola Olise Cherki # league season 2024/25
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ import pandas as pd
 from .coverage import find_player_appearances
 from .evaluation import redundancy, split_half_reliability, weight_sensitivity
 from .ingest import StatsBombOpenData
-from .metrics import aggregate
+from .league import SEASON, compare, load_season
+from .metrics import METRICS, aggregate
 from .pipeline import build, load_counts
 from .scoring import explain, score_players
 
@@ -56,6 +58,9 @@ def main(argv=None):
     e.add_argument("season_id", type=int)
     e.add_argument("--role", default="W")
     e.add_argument("--draws", type=int, default=100)
+    k = sub.add_parser("compare", help="compare players over a full league season")
+    k.add_argument("names", nargs="+")
+    k.add_argument("--min-minutes", type=float, default=900.0)
     args = ap.parse_args(argv)
     pd.set_option("display.width", 160)
 
@@ -104,6 +109,27 @@ def main(argv=None):
         pool = res["scores"].loc[res["scores"]["in_peer_pool"], "player_id"]
         ws = ws[ws["player_id"].isin(pool) & ws["primary_role"].eq(args.role)]
         print(ws.sort_values("indice_bleu", ascending=False).head(15).round(1).to_string(index=False))
+    elif args.cmd == "compare":
+        try:
+            res = compare(load_season(), args.names, args.min_minutes)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+        s, m = res["scores"], res["metrics"]
+        pool = int(s["peer_pool"].iloc[0])
+        print(f"Top five leagues {SEASON}, percentiles against {pool} players in roles "
+              f"{'/'.join(res['roles'])} with {args.min_minutes:.0f}+ minutes\n")
+        table = s[["team", "role", "minutes", "indice_bleu", "rank_p05", "rank_p95", "team_adjusted",
+                   "team_adjusted_rank", "own_role", "own_pool", "attacking", "creativity",
+                   "progression", "defending", "coverage"]].set_axis(s["player"])
+        for col in ("minutes", "indice_bleu", "rank_p05", "rank_p95", "team_adjusted", "team_adjusted_rank",
+                    "own_role", "attacking", "creativity", "progression", "defending"):
+            table[col] = table[col].map("{:.0f}".format)
+        table["coverage"] = table["coverage"].map("{:.0%}".format)
+        print(table.T.to_string())
+        print("\nPer 90 or rate (percentile, higher is always better)")
+        lines = pd.DataFrame({s.loc[i, "player"]: [f"{r:.2f} ({p:.0f})" for r, p in zip(m["raw"][i], m["percentile"][i])]
+                              for i in res["ids"]}, index=[METRICS[x].label for x in m.index])
+        print(lines.to_string())
     return 0
 
 

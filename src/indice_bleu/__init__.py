@@ -12,6 +12,7 @@ Layers (kept as separate modules on purpose):
 * ``scoring``     peer-group normalisation and the 0-100 Indice Bleu score
 * ``evaluation``  reliability, redundancy and weight-sensitivity tests
 * ``coverage``    what data actually exists for a player
+* ``league``      season totals for leagues without free event data + comparison
 * ``pipeline``    reproducible competition build + manifest
 * ``cli``         the ``indice-bleu`` command
 """

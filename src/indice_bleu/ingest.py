@@ -1,6 +1,6 @@
 """Raw data acquisition with provenance.
 
-Only *legally accessible* sources live here. Each downloaded file is cached
+Each downloaded file is cached
 on disk and recorded in ``provenance.jsonl`` (URL, git ref, SHA-256, time,
 licence note) so any derived result can be traced back to exact inputs.
 
@@ -72,44 +72,46 @@ class StatsBombOpenData:
         if not path.exists():
             if self.offline:
                 raise FileNotFoundError(f"{rel} not cached and offline=True")
-            self._download(rel, path)
+            download(f"{self.base_url}/{self.ref}/data/{rel}", path, self.cache_dir / "provenance.jsonl",
+                     source="statsbomb-open-data", ref=self.ref, licence=STATSBOMB_LICENCE_NOTE)
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
 
-    def _download(self, rel: str, path: Path, retries: int = 4) -> None:
-        url = f"{self.base_url}/{self.ref}/data/{rel}"
-        delay = 2.0
-        for attempt in range(retries + 1):
-            try:
-                with urllib.request.urlopen(url, timeout=60) as resp:
-                    body = resp.read()
-                break
-            except urllib.error.HTTPError as exc:
-                if exc.code == 404:
-                    raise FileNotFoundError(url) from exc
-                if attempt == retries:
-                    raise
-            except urllib.error.URLError:
-                if attempt == retries:
-                    raise
-            time.sleep(delay)
-            delay *= 2
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".part")
-        tmp.write_bytes(body)
-        tmp.replace(path)
-        record = {
-            "source": "statsbomb-open-data",
-            "url": url,
-            "ref": self.ref,
-            "path": str(path),
-            "sha256": hashlib.sha256(body).hexdigest(),
-            "bytes": len(body),
-            "fetched_at": datetime.now(timezone.utc).isoformat(),
-            "licence": STATSBOMB_LICENCE_NOTE,
-        }
-        with open(self.cache_dir / "provenance.jsonl", "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record) + "\n")
+
+def download(url: str, path: Path, log: Path, *, source: str, ref: str, licence: str, retries: int = 4) -> None:
+    """Fetch ``url`` to ``path`` and append a provenance record to ``log``."""
+    delay = 2.0
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                body = resp.read()
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                raise FileNotFoundError(url) from exc
+            if attempt == retries:
+                raise
+        except urllib.error.URLError:
+            if attempt == retries:
+                raise
+        time.sleep(delay)
+        delay *= 2
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".part")
+    tmp.write_bytes(body)
+    tmp.replace(path)
+    record = {
+        "source": source,
+        "url": url,
+        "ref": ref,
+        "path": str(path),
+        "sha256": hashlib.sha256(body).hexdigest(),
+        "bytes": len(body),
+        "fetched_at": datetime.now(timezone.utc).isoformat(),
+        "licence": licence,
+    }
+    with open(log, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
 
 
 def file_sha256(path: Path) -> str:

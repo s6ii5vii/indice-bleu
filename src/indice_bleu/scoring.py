@@ -139,11 +139,9 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
         }))
     long = pd.concat(long_rows, ignore_index=True)
 
-    def wmean(g):
-        g = g.dropna(subset=["percentile"])
-        return np.average(g["percentile"], weights=g["weight"]) if len(g) and g["weight"].sum() > 0 else np.nan
-
-    cat = long.groupby(["player_id", "category"]).apply(wmean, include_groups=False).unstack("category")
+    used = long["weight"].where(long["percentile"].notna(), 0.0)
+    by = [long["player_id"], long["category"]]
+    cat = ((long["percentile"] * used).groupby(by).sum() / used.groupby(by).sum().replace(0, np.nan)).unstack("category")
     scores = agg[["player_id", "player", "team", "primary_role", "minutes", "matches"]].set_index("player_id")
     scores = scores.join(cat)
     for c in SCORED_CATEGORIES:
@@ -151,6 +149,12 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
             scores[c] = np.nan
 
     scores["indice_bleu"], scores["coverage"] = headline_from_categories(scores, cw_all)
+    # A category scored on 3 of its 5 metrics only counts as 3/5 measured.
+    share = (long["percentile"].notna().groupby([long["player_id"], long["category"]]).mean()
+             .unstack("category").reindex(index=scores.index, columns=SCORED_CATEGORIES).fillna(0.0))
+    weights = pd.DataFrame([cw_all.get(r, {}) for r in scores["primary_role"]], index=scores.index)
+    weights = weights.reindex(columns=SCORED_CATEGORIES).fillna(0.0)
+    scores["coverage"] = ((share * weights).sum(axis=1) / weights.sum(axis=1)).fillna(0.0)
     scores["peer_pool"] = scores["primary_role"].map(agg.loc[in_pool].groupby("primary_role").size()).fillna(0).astype(int)
     scores["in_peer_pool"] = scores["minutes"] >= method.min_minutes_peer
     scores["peer_min_minutes"] = method.min_minutes_peer

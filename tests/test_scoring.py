@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from indice_bleu.league import compare, match_roles, season_counts
 from indice_bleu.metrics import COUNT_COLUMNS, METRICS, REGISTRY
 from indice_bleu.scoring import Methodology, _check_no_double_counting, score_players
 
@@ -81,3 +82,54 @@ def test_methodology_fingerprint_changes_with_weights():
     raw = {**m1.raw, "min_minutes_peer": 999}
     assert Methodology.from_dict(raw).fingerprint != m1.fingerprint
     assert Methodology.load().fingerprint == m1.fingerprint
+
+
+FBREF = ["Att", "Sh", "PKatt", "Gls", "PK", "Mis", "Dis", "npxG", "Att Pen", "xAG", "KP", "PPA", "PrgP", "TB", "PrgC",
+         "CPA", "Att_stats_possession", "Succ", "Carries", "Recov", "TklW", "Int", "Lost", "PrgR", "onxG", "MP", "Starts"]
+
+
+def _fbref(rows):
+    return pd.DataFrame([{**dict.fromkeys(FBREF, 10.0), "PKatt": 0.0, "PK": 0.0, "Comp": "L", "Born": 2000.0, "Pos": "FW", "Min": 1000, **r}
+                         for r in rows])
+
+
+def _tm(*rows):
+    return pd.DataFrame(rows, columns=["name", "sub_position", "date_of_birth"])
+
+
+def test_role_match_needs_name_and_birth_year():
+    tm = _tm(("Heung-min Son", "Left Winger", "1992-07-08"), ("Fabián Ruiz", "Central Midfield", "1996-04-03"),
+             ("Vitinha", "Central Midfield", "2000-02-13"), ("Vitinha", "Centre-Forward", "2000-03-15"))
+    players = pd.DataFrame({"Player": ["Son Heung-min", "Fabián Ruiz Peña", "Vitinha", "Fabian Ruiz"],
+                            "Born": [1992, 1996, 2000, 1990]})
+    # two Vitinhas born in 2000 are ambiguous; the last player has the wrong birth year
+    assert match_roles(players, tm).tolist() == ["W", "CM", None, None]
+
+
+def test_league_season_merges_clubs_and_keeps_missing_metrics_missing():
+    fb = _fbref([{"Player": "A", "Squad": "X", "npxG": 2.0}, {"Player": "A", "Squad": "Y", "npxG": 3.0, "Min": 1500},
+                 {"Player": "B", "Squad": "X", "Pos": "DF"}])
+    tm = _tm(("A", "Left Winger", "2000-01-01"), ("B", "Right Midfield", "2000-01-01"))
+    agg = season_counts(fb, tm).set_index("player")
+    assert agg.loc["A", ["team", "minutes", "np_xg", "primary_role"]].tolist() == ["Y", 2500, 5.0, "W"]
+    assert agg.loc["B", "primary_role"] == "FB"  # a wing-back, not a winger
+    assert agg["pressures"].isna().all()
+    scores = score_players(agg.reset_index())["scores"].set_index("player")
+    # 5 of 6 progression and 3 of 5 defending metrics are measured, off-ball none
+    assert scores.loc["A", "coverage"] == pytest.approx(0.25 + 0.25 + 0.25 * 5 / 6 + 0.10 * 3 / 5)
+
+
+def test_team_adjustment_removes_what_team_dominance_explains():
+    agg = _agg(40).assign(match_passes=1000.0, starts=10)
+    agg["team_passes"] = np.linspace(350, 650, 40)
+    for m in REGISTRY:  # every scored count rises with team dominance, plus noise
+        if m.scored:
+            sign = 1 if m.higher_is_better else -1
+            agg[m.numerator] = agg[m.numerator] + sign * agg["team_passes"] / 5 + 200
+    agg.loc[39, "player"] = "Dominant"
+    s = compare(agg, ["Dominant"], draws=5)["scores"].iloc[0]
+    assert s["indice_bleu"] > 70 and s["team_adjusted"] < s["indice_bleu"] - 10
+    with pytest.raises(ValueError, match="No player matching"):
+        compare(agg, ["Nobody"])
+    with pytest.raises(ValueError, match="Below 5000 minutes"):
+        compare(agg, ["Dominant"], min_minutes=5000)

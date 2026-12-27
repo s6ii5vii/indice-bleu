@@ -192,6 +192,31 @@ as missing coverage. Goalkeepers are not scored in v0.1.
 * Wide midfielders in a 4-4-2 are grouped with wingers.
 * A single 3-second resolution window in ball-state rules.
 
+## League-season comparison (2024/25)
+`indice-bleu compare Barcola Olise Cherki` runs the same scoring on season
+totals (`league.py`). All players in the named players' roles with 900+
+minutes form one pool, here 276 wingers and attacking midfielders.
+
+| | Barcola | Olise | Cherki |
+|---|---|---|---|
+| Score | 79 | 87 | 79 |
+| Rank range under other weights (5–95 %) | 2–17 | 1–2 | 3–19 |
+| Team-adjusted score (rank) | 61 (46) | 69 (12) | 73 (2) |
+
+* **Team adjustment** regresses each metric on the team's pass share and
+  ranks the residuals. Good players gather at dominant clubs, so it
+  over-corrects: for such players the truth lies between the two scores.
+* **Checked:** Barcola is third in all five team-strength variants tried
+  (pass share, team npxG, with and without the player's own part). Cherki
+  leads Olise in four and trails narrowly in one. Peer minutes of 600 or
+  1,500 and own-league pools leave the plain picture unchanged.
+* **Definition matters for Barcola:** his xA is 0.42 per 90 when it counts the
+  quality of the shots he set up (used here), but 0.24 from Opta's
+  pass-based model.
+* **Not covered:** pressing, pressured passing and off-ball work (coverage
+  77 %), league strength, and set pieces (Olise and Cherki take many corners,
+  which lifts their creativity).
+
 ## Evaluation
 
 Reproduce everything below with:
