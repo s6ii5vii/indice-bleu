@@ -74,7 +74,7 @@ Ligue 1 only. Percentiles are against forwards with 900+ minutes in the top five
 | | 2022/23 | 2023/24 | 2024/25 | 2025/26 to Feb |
 |---|---|---|---|---|
 | Minutes | 1,446 | 1,646 | 2,192 | 1,054 |
-| Shots per 90 | 1.2 (13th) | 1.3 (15th) | **2.8 (91st)** | **3.1 (96th)** |
+| Shots not blocked per 90 | 1.2 (13th) | 1.3 (15th) | **2.8 (91st)** | **3.1 (96th)** |
 | Passes to a shot per 90 | 1.5 (76th) | 1.8 (83rd) | 2.1 (92nd) | 2.0 (91st) |
 | Dribbles completed | 51 % (69th) | 50 % (69th) | **27 % (6th)** | 42 % (49th) |
 
@@ -84,7 +84,7 @@ Ligue 1 only. Percentiles are against forwards with 900+ minutes in the top five
 * **The dribbling slump was mostly a Ligue 1 thing.** He completed 46 % in the
   same season's Champions League (29 of 63). Of 341 year-to-year changes (60+ dribbles
   in both seasons), none fell further, and more than half of it has come back.
-* **Europe is quieter.** 2.3 shots per 90 in the 2024/25 Champions League and 1.5
+* **Europe is quieter.** 2.3 such shots per 90 in the 2024/25 Champions League and 1.5
   in 2025/26 (583 minutes), below his league rate both times.
 
 ## What would change the answer
@@ -98,8 +98,9 @@ Ligue 1 only. Percentiles are against forwards with 900+ minutes in the top five
   `indice-bleu pages`; positions are from Transfermarkt.
 * **Seasons and matches:** [Global Football Data Lake](https://huggingface.co/datasets/eatpizzanot/soccer-dataset)
   (API-Football, labelled CC BY 4.0). It agrees with FBref on his 14 goals and 34
-  dribbles won and on PSG's 92-35 season, and counts slightly fewer shots (67 against 74). Its xG does not (61 against 89 for PSG, a rough
-  formula), so it is not used. Its season table comes from:
+  dribbles won and on PSG's 92-35 season. Its player shots leave out blocked ones
+  (67 against 74), equally in every competition. Its xG is a rough formula (61
+  against 89 for PSG), so it is not used. Its season table comes from:
 
 ```sql
 SELECT CASE WHEN month(f.date_utc) >= 7 THEN year(f.date_utc) ELSE year(f.date_utc) - 1 END AS season,

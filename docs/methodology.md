@@ -215,8 +215,9 @@ stand in for possession value. All players in the named players' roles with
   quality of the shots he set up (used here), but 0.24 from Opta's
   pass-based model.
 * **Not covered:** pressing, pressured passing and off-ball work (coverage
-  78 %), league strength, and set pieces (Olise and Cherki take many corners,
-  which lifts their creativity).
+  78 %) and league strength.
+* **Set pieces matter little:** 12 % of the passes behind Olise's shots created and
+  17 % of Cherki's were dead balls ([Olise study](olise.md)).
 
 ## Evaluation
 

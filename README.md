@@ -10,8 +10,8 @@ movement, underutilisation) are shown as gaps, never simulated.
 **Status:** Phase 1 (data foundation) + scoring methodology v0.4, built on
 four 2015/16 leagues and tested on five unseen 2017/18 leagues, plus a first
 league-season comparison of Barcola, Olise and Cherki, player pages in the
-browser and a [case study of Barcola](docs/barcola.md). The project uses free
-data only.
+browser and case studies of [Barcola](docs/barcola.md) and
+[Olise](docs/olise.md). The project uses free data only.
 
 ## Player pages
 `indice-bleu pages --open` writes one HTML file and opens it: rankings that
@@ -60,6 +60,7 @@ input hashes, the git SHA and the methodology fingerprint. Pages go to
 * [Product plan](docs/product-plan.md): vision, architecture, roadmap, case studies
 * [Data sources](docs/data-sources.md): licensing, coverage and limits
 * [Case study: Barcola](docs/barcola.md): is he one of the most valuable left wingers to his team?
+* [Case study: Olise](docs/olise.md): is he one of the best wingers in the top five leagues?
 * [Methodology](docs/methodology.md): definitions, scoring and evaluation results
 
 ## Data attribution
