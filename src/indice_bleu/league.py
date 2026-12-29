@@ -113,10 +113,11 @@ def season_counts(fb: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
     rows = pd.concat([fb[["Player", "Born", "Squad", "Pos"]], counts], axis=1).assign(
         minutes=fb["Min"].astype(float), matches=fb["MP"], starts=fb["Starts"])
     rows["born"] = rows["Born"].fillna(-1)
+    rows["nation"] = fb["Nation"].str[-3:] if "Nation" in fb else None  # "fr FRA"
     totals = [*COUNT_COLUMNS, "minutes", "matches", "starts"]
     # A player who changed clubs has one row per club: add them up, keep the main club.
     clubs = rows.sort_values("minutes", ascending=False).groupby(["Player", "born"], sort=False)
-    agg = clubs[["Born", "Squad", "Pos"]].first().join(clubs[totals].sum(min_count=1)).reset_index()
+    agg = clubs[["Born", "Squad", "Pos", "nation"]].first().join(clubs[totals].sum(min_count=1)).reset_index()
     agg["primary_role"] = match_roles(agg, tm)
     # Transfermarkt files many wing-backs under "midfield"; FBref lists them as defenders.
     agg.loc[agg["primary_role"].eq("W") & agg["Pos"].str.startswith("DF", na=False), "primary_role"] = "FB"
@@ -159,6 +160,12 @@ def team_adjusted(agg: pd.DataFrame, result: dict, method: Methodology, role: st
     return headline.rank(pct=True) * 100 if method.uses_size else headline
 
 
+def season_method(version: str = DEFAULT_VERSION, min_minutes: float = 900.0) -> Methodology:
+    """Season totals have no locations, so the counts that possession value replaced stand in for it."""
+    raw = Methodology.load(version).raw
+    return Methodology.from_dict({**raw, "min_minutes_peer": min_minutes, "metrics": raw["season_total_metrics"]})
+
+
 def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, draws: int = 200,
             version: str = DEFAULT_VERSION) -> dict:
     """Score the named players against one shared pool: everyone in any of their roles.
@@ -183,10 +190,7 @@ def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, dra
         raise ValueError(f"Below {min_minutes:.0f} minutes: " + ", ".join(
             f"{p.player} ({p.minutes:.0f})" for p in short.itertuples()) + ". Lower --min-minutes to include them.")
 
-    method = Methodology.load(version)
-    # Totals have no locations, so the counts that possession value replaced stand in for it.
-    method = Methodology.from_dict({**method.raw, "min_minutes_peer": min_minutes,
-                                    "metrics": method.raw["season_total_metrics"]})
+    method = season_method(version, min_minutes)
     ids, roles = chosen["player_id"].tolist(), sorted(chosen["primary_role"].unique())
     known = agg[agg["primary_role"].notna()]
     own = score_players(known, method)["scores"].set_index("player_id")

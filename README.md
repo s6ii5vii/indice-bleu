@@ -9,8 +9,18 @@ movement, underutilisation) are shown as gaps, never simulated.
 
 **Status:** Phase 1 (data foundation) + scoring methodology v0.4, built on
 four 2015/16 leagues and tested on five unseen 2017/18 leagues, plus a first
-league-season comparison of Barcola, Olise and Cherki. There is no web UI
-yet, deliberately. The project uses free data only.
+league-season comparison of Barcola, Olise and Cherki, and player pages in
+the browser. The project uses free data only.
+
+## Player pages
+`indice-bleu pages --open` writes one HTML file and opens it: rankings that
+start with the French players, a profile for everyone with 900+ minutes, a
+comparison of any two players, and how the score works. No server, no
+internet needed once it is written.
+
+The 2024/25 page is **for your own use only**: that data may not be
+republished. A page you want to share must come from the open data, for example
+`indice-bleu pages wyscout France` (Ligue 1 2017/18), with its source credit.
 
 ## First comparison: 2024/25 league season
 Against 276 wingers and attacking midfielders in the top five leagues:
@@ -37,12 +47,13 @@ indice-bleu profile 55 282 "Lamine Yamal"
 indice-bleu evaluate 55 282 --role W
 indice-bleu compare Barcola Olise Cherki # full 2024/25 league season
 indice-bleu build wyscout France         # Ligue 1 2017/18: Mbappé, Neymar, Thauvin
+indice-bleu pages --open                 # everything above, in the browser
 ```
 
 Raw downloads go to `data/raw/` (with `provenance.jsonl`). Derived outputs
 go to `data/derived/<competition>_<season>/`, with a `manifest.json` pinning
-input hashes, the git SHA and the methodology fingerprint. `data/` is
-git-ignored. Set `INDICE_BLEU_DATA` to relocate both.
+input hashes, the git SHA and the methodology fingerprint. Pages go to
+`data/pages/`. `data/` is git-ignored. Set `INDICE_BLEU_DATA` to relocate it.
 
 ## Documentation
 * [Product plan](docs/product-plan.md): vision, architecture, roadmap, case studies

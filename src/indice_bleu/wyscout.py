@@ -189,6 +189,22 @@ def load_league(country: str) -> tuple[list[tuple[dict, list[dict]]], pd.DataFra
     return [(m, by_match[m["wyId"]]) for m in matches], players, teams, [folder / n for n in ARTICLES] + [tm]
 
 
+FRENCH_OVERSEAS = {"GLP", "GUF", "MTQ", "MYT", "NCL", "PYF", "REU"}
+
+
+def nations() -> dict[int, str]:
+    """Player id -> national team where Wyscout lists one, else country of birth.
+
+    Neither is nationality: many players born in France play for another country
+    that is not listed. The passport field is worse (Mbappé Cameroonian, Gradel French).
+    """
+    folder = data_root() / "raw" / "wyscout"
+    teams = {t["wyId"]: t["area"]["alpha3code"] for t in json.loads((folder / "teams.json").read_text()) if t["type"] == "national"}
+    found = {p["wyId"]: teams.get(p["currentNationalTeamId"]) or p["birthArea"].get("alpha3code")
+             for p in json.loads((folder / "players.json").read_text())}
+    return {i: "FRA" if code in FRENCH_OVERSEAS else code for i, code in found.items()}
+
+
 def _match_counts(pair, players, teams) -> tuple[pd.DataFrame, list[str]]:
     match, raw = pair
     ev = match_events(raw, teams)

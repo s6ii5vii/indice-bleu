@@ -147,8 +147,8 @@ reliability, coverage and methodology version.
 | Defending | Ball recoveries (padj) | p90 |
 | | Tackles won + interceptions (padj) | p90 |
 
-No longer scored, still shown: successful dribbles, pressures and times
-dribbled past. They describe a style, but added nothing to predicting results
+No longer scored, still shown on the player pages: successful dribbles, pressures
+and times dribbled past. They describe a style, but added nothing to predicting results
 once the nine above were in.
 
 Other diagnostics: progressive passes and carries, passes and
@@ -159,6 +159,12 @@ team npxG while on pitch.
 
 Not measured (registered so the gap is visible): unreceived runs,
 defender attraction, space at reception.
+
+### Comparing two players
+The player pages call a gap **too close to call** below one standard error,
+**narrow** up to two and **clear** beyond that. The error is
+`spread of values in the pool × √(2 × (1 − 0.78))`, where 0.78 is the headline's
+average reliability over nine league seasons: about 0.05 for wingers.
 
 ### Safeguards
 * **Double counting:** metrics share a `family` when one contains the other

@@ -16,7 +16,8 @@ Layers (kept as separate modules on purpose):
 * ``wyscout``     Wyscout open events (top five leagues 2017/18) in the canonical table
 * ``league``      season totals for leagues without free event data + comparison
 * ``pipeline``    reproducible competition build + manifest
+* ``pages``       rankings, profiles and comparisons as one self-contained HTML file
 * ``cli``         the ``indice-bleu`` command
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

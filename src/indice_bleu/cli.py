@@ -5,25 +5,32 @@
     indice-bleu profile 55 282 "Barcola"
     indice-bleu evaluate 55 282 --role W
     indice-bleu compare Barcola Olise Cherki # league season 2024/25
+    indice-bleu pages --open                 # the same season as a web page
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import webbrowser
 
 import pandas as pd
 
 from .coverage import find_player_appearances
 from .evaluation import predictive_validity, redundancy, split_half_reliability, weight_sensitivity
-from .ingest import StatsBombOpenData
-from .league import SEASON, compare, load_season
+from .ingest import StatsBombOpenData, data_root
+from .league import SEASON, compare, load_season, season_method
 from .metrics import METRICS, aggregate
+from .pages import page_data, write_page
 from .pipeline import build, load_counts
 from .scoring import DEFAULT_VERSION, Methodology, explain, score_players
+from .wyscout import nations
 
 # Competitions where the case-study players could plausibly appear.
 DEFAULT_AUDIT = [(55, 282), (7, 235), (7, 108), (9, 281), (43, 106), (55, 43), (16, 4)]
+
+
+WYSCOUT_TITLES = {"England": "Premier League", "France": "Ligue 1", "Germany": "Bundesliga", "Italy": "Serie A", "Spain": "La Liga"}
 
 
 def _find(scores: pd.DataFrame, q: str) -> pd.Series:
@@ -67,6 +74,11 @@ def main(argv=None):
     k.add_argument("--min-minutes", type=float, default=900.0)
     for command in (p, e, k):
         command.add_argument("--methodology", default=DEFAULT_VERSION, choices=["v0.1", "v0.2", "v0.3", "v0.4"])
+    w = sub.add_parser("pages", help="write rankings, profiles and comparisons as one HTML file")
+    w.add_argument("competition_id", type=_id, nargs="?", help="a built competition; leave out for the 2024/25 league season")
+    w.add_argument("season_id", type=_id, nargs="?")
+    w.add_argument("--min-minutes", type=float, default=900.0)
+    w.add_argument("--open", action="store_true", help="open the page in your browser")
     args = ap.parse_args(argv)
     pd.set_option("display.width", 160)
 
@@ -120,6 +132,32 @@ def main(argv=None):
             print("  needs a full league season")
         else:
             print(predictive_validity(counts).round(3).to_string(index=False))
+    elif args.cmd == "pages":
+        if args.competition_id is None:
+            name, agg, method = "league_2024-25", load_season(), season_method(min_minutes=args.min_minutes)
+            about = {"title": "Top five leagues, 2024/25", "private": True, "source": "FBref / Opta season totals. Positions: Transfermarkt."}
+        elif args.season_id is None:
+            ap.error("give a competition and a season, for example: pages wyscout France")
+        else:
+            name, agg = f"{args.competition_id}_{args.season_id}", aggregate(_load_counts(args))
+            method = Methodology.from_dict({**Methodology.load().raw, "min_minutes_peer": args.min_minutes})
+            if args.competition_id != "wyscout":
+                title = next(f"{c['competition_name']}, {c['season_name']}" for c in StatsBombOpenData().competitions()
+                             if (c["competition_id"], c["season_id"]) == (args.competition_id, args.season_id))
+                about = {"title": title, "private": False, "source": "StatsBomb Open Data (Hudl)."}
+            else:
+                agg["nation"] = agg["player_id"].map(nations())
+                about = {"title": f"{WYSCOUT_TITLES[args.season_id]}, 2017/18", "private": False,
+                         "source": "Wyscout events, published by Pappalardo et al. (2019), Scientific Data 6:236. Positions: Transfermarkt.",
+                         "french": ["Born in France", "Only players born in France or playing for France"]}
+        try:
+            data = page_data(agg, method, **about)
+        except ValueError as problem:
+            ap.error(str(problem))
+        path = write_page(data, data_root() / "pages" / f"{name}.html").resolve()
+        print(f"wrote {path}")
+        if args.open:
+            webbrowser.open(path.as_uri())
     elif args.cmd == "compare":
         try:
             res = compare(load_season(), args.names, args.min_minutes, version=args.methodology)

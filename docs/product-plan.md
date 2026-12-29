@@ -96,9 +96,9 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
    **v0.4** (done, default): nine metrics, equal weights, size of differences
    kept. Beat v0.2 in five unseen 2017/18 leagues and matches plain npxG + xA
    ([results](methodology.md#results--methodology-040)).
-5. **Read-only API + three pages**: player profile, two-player comparison,
-   methodology page. Each number links to its definition, sample size and
-   reliability.
+5. **Player pages** (done): `indice-bleu pages` writes rankings, profiles,
+   two-player comparisons and a methodology page as one HTML file. An API and
+   a server would add upkeep without showing anything more.
 6. **Case study 1 (Barcola)** published as a research note with the evidence
    behind it, including where the evidence is inconclusive.
 
@@ -131,7 +131,7 @@ context metric `team_xg_involvement` is the first piece.
                             ▼
               manifest.json (inputs sha256, git sha, methodology fingerprint)
                             ▼
-               [Phase 3] API (FastAPI, read-only) ──▶ web frontend
+               pages (one self-contained HTML file)
 ```
 
 Principles:
@@ -155,9 +155,8 @@ Principles:
 
 Each module's job is listed in `src/indice_bleu/__init__.py`.
 
-Planned additions: `api/` (FastAPI over derived outputs) and `web/`
-(frontend), both Phase 3. Then `tracking/` (Phase 4), kept separate so
-tracking-derived features can never leak into an event-only score.
+Planned addition: `tracking/` (Phase 4), kept separate so tracking-derived
+features can never leak into an event-only score.
 
 ## Case study 1: Bradley Barcola
 
