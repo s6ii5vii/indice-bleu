@@ -1,4 +1,4 @@
-# Methodology v0.2
+# Methodology v0.4
 
 [Definitions](#definitions) · [Scoring](#scoring) · [Evaluation](#evaluation)
 
@@ -94,51 +94,46 @@ the adjustment compensates for that.
 
 ## Scoring
 
-Config: `src/indice_bleu/methodology/v0.2.json`. Code: `scoring.py`. v0.1
-(unchanged) and the experimental [v0.3](#v03-weights-learned-from-results-experimental)
-stay available through `--methodology` or `Methodology.load("v0.1")`.
-Every output carries `methodology = "<version>+<config fingerprint>"`.
+Config: `src/indice_bleu/methodology/v0.4.json`. Code: `scoring.py`. v0.1 to
+v0.3 stay available, unchanged, through `--methodology` or
+`Methodology.load("v0.2")`. Every output carries
+`methodology = "<version>+<config fingerprint>"`.
 
 ### What the number means
-> The Indice Bleu is the role-weighted average percentile, across the
-> **measured** categories, of a player's shrunk per-90 / per-action rates
-> relative to **players in the same role group in the same dataset** with
-> at least 450 minutes.
+> The Indice Bleu is the percentage of **players in the same role in the same
+> dataset**, with at least 450 minutes, whose measured **value** is lower.
 
-It is an average of percentiles, not itself a percentile: 70 does not mean
-"better than 70 % of peers". It is **relative to its peer pool**. It is never an absolute quality scale,
-and scores from different pools are not comparable. Every displayed score
-must come with: peer-pool size, minutes, reliability, coverage and
-methodology version.
+**Value** (`+0.20`) is the npxG difference per 90 minutes that comes with a
+player like this instead of an average one in his role. Percentiles bunch near
+100, so compare top players on value. Both are **relative to the peer pool**,
+never an absolute quality scale, and scores from different pools are not
+comparable. Every displayed score must come with: peer-pool size, minutes,
+reliability, coverage and methodology version.
 
 ### Steps
 1. **Counts.** Additive counts per player-match (`player_match_counts`),
    summed over the scope.
 2. **Rate.** Numerator / denominator, where the denominator is minutes/90
-   or an attempt count (shots, dribbles, pressured passes, on-ball
-   actions).
+   or an attempt count (pressured passes, on-ball actions).
 3. **Shrinkage** (empirical-Bayes style):
    `shrunk = (num + prior × k) / (den + k)`. Here `prior` is the pooled
    peer-group rate and `k` the metric's prior strength, estimated from its
-   split-half reliability on Ligue 1 2015/16: from 210 minutes (pressures) to
+   split-half reliability on Ligue 1 2015/16: from 230 minutes (carrying) to
    1,000 (xA). A cameo is treated as "average until proven otherwise", and
    more so for noisy metrics.
-4. **Percentile** of the shrunk value within the role peer pool (mid-rank).
-   Lower-is-better metrics (turnover rate, dribbled past) are inverted.
-   Players below the minutes threshold are placed *against* the pool but are
-   not part of it.
-5. **Category score** = mean of its metrics' percentiles. Metric weights
-   default to 1 and can be overridden in the config.
-6. **Headline** = weighted mean of the category scores, using the
-   role's category weights, renormalised over categories that have at least
-   one measured metric. **Coverage** is the share of intended weight
-   actually measured: 0.85 for wingers, because off-ball (0.15) cannot be
-   measured from events.
+4. **Size.** Distance from the average role peer, divided by the metric's
+   spread among all outfield players. First by a mile counts more than first by
+   an inch, and what sets a role apart follows from the data: centre-backs
+   barely differ in npxG, so npxG barely moves their value.
+5. **Category** = mean size of its metrics. **Value** = sum of the measured
+   categories, equally weighted (0.0256 npxG per unit, fitted on 1,517 matches).
+   **Scores** are percentiles of value and categories in the role peer pool.
+6. **Coverage** is the share of the intended weight actually measured: at most
+   0.85, because off-ball (a reserved 0.15) cannot be measured from events.
 7. **Reliability** = minutes / (minutes + 460), labelled very low (<0.25),
-   low (<0.5), moderate (<0.7) or good. 460 is
-   where the headline's own split-half reliability reaches 0.5.
+   low (<0.5), moderate (<0.7) or good.
 
-### Scored metrics (13)
+### Scored metrics (9)
 
 | Category | Metric | Denominator |
 |---|---|---|
@@ -147,16 +142,16 @@ methodology version.
 | Creativity | xA (expected assists) | p90 |
 | | Value added by passing | p90 |
 | Progression & security | Value added by carrying | p90 |
-| | Successful dribbles | p90 |
 | | Pass completion under pressure | pressured passes |
 | | Turnover rate ↓ | on-ball actions |
-| Defending | Pressures (padj) | p90 |
-| | Final-third pressures (padj) | p90 |
-| | Ball recoveries (padj) | p90 |
+| Defending | Ball recoveries (padj) | p90 |
 | | Tackles won + interceptions (padj) | p90 |
-| | Dribbled past ↓ | p90 |
 
-Diagnostic (shown, never scored): progressive passes and carries, passes and
+No longer scored, still shown: successful dribbles, pressures and times
+dribbled past. They describe a style, but added nothing to predicting results
+once the nine above were in.
+
+Other diagnostics: progressive passes and carries, passes and
 carries into the box, dribble success rate, npxG per shot, shots/90, goals − npxG, shot assists,
 open-play/set-piece xA, through balls, cut-backs, turnovers/90,
 counter-pressures, progressive passes received, team pass share, share of
@@ -164,21 +159,6 @@ team npxG while on pitch.
 
 Not measured (registered so the gap is visible): unreceived runs,
 defender attraction, space at reception.
-
-### Category weights (initial hypotheses)
-
-| Role | Attacking | Creativity | Progression | Defending | Off-ball* |
-|---|---|---|---|---|---|
-| W | .25 | .25 | .25 | .10 | .15 |
-| AM | .20 | .30 | .25 | .10 | .15 |
-| ST | .40 | .15 | .10 | .10 | .25 |
-| CM | .10 | .25 | .30 | .25 | .10 |
-| DM | .05 | .15 | .30 | .40 | .10 |
-| FB | .05 | .25 | .25 | .35 | .10 |
-| CB | .05 | .10 | .25 | .50 | .10 |
-
-\* Not measured from event data; excluded from the headline and reported
-as missing coverage. Goalkeepers are not scored.
 
 ### Safeguards
 * **Double counting:** metrics share a `family` when one contains the other
@@ -188,10 +168,12 @@ as missing coverage. Goalkeepers are not scored.
   per action, and success rates are shrunk toward the peer rate.
 * **Small samples:** shrinkage, the peer-pool threshold and the reliability
   label.
-* **Weights are opinions:** `evaluation.weight_sensitivity` reports
+* **Weights are a choice:** `evaluation.weight_sensitivity` reports
   score and rank intervals under 200 Dirichlet-perturbed weightings.
 
 ### Known weaknesses
+* **Value absorbs team strength.** Good players gather in good teams, and the
+  score is tuned to predict results. Use the team-adjusted rank across clubs.
 * Possession value depends on location only. It ignores pressure, how many
   defenders an action beat, and how hard it was.
 * There is no opponent-strength or game-state adjustment.
@@ -206,28 +188,28 @@ stand in for possession value. All players in the named players' roles with
 
 | | Barcola | Olise | Cherki |
 |---|---|---|---|
-| Score | 81 | 91 | 80 |
-| Rank range under other weights (5–95 %) | 4–11 | 1–1 | 4–20 |
-| Team-adjusted score (rank) | 62 (51) | 72 (8) | 74 (2) |
+| Value (npxG difference per 90) | +0.24 | +0.22 | +0.16 |
+| Score | 100 | 99 | 98 |
+| Rank range under other weights (5–95 %) | 1–5 | 1–6 | 3–28 |
+| Team-adjusted rank | 6 | 15 | 1 |
 
+* **All three are among the best of the 276.** Barcola and Olise are level:
+  dropping any single metric keeps them within 0.06 of each other, and without
+  carries or tackles, or with dribbles added back, Olise is ahead. Cherki is a little behind on value.
 * **Team adjustment** regresses each metric on the team's pass share and
-  ranks the residuals. Good players gather at dominant clubs, so it
-  over-corrects: for such players the truth lies between the two scores.
-* **Checked:** Barcola is third in all five team-strength variants tried
-  (pass share, team npxG, with and without the player's own part). Cherki
-  leads Olise in three and trails in two, so treat them as level. Peer minutes
-  of 600 or 1,500 and own-league pools leave the plain picture unchanged.
+  scores the residuals. Good players gather at dominant clubs, so it
+  over-corrects: for such players the truth lies between the two ranks. It
+  favours Cherki, whose Lyon side dominated less than PSG or Bayern.
+* **The method matters for Barcola.** v0.2 had him third (81, against 91 and
+  80): it capped his chance getting at "99th percentile" however far ahead he
+  was, and scored the dribbles he completes less often. v0.4 predicts better,
+  but this verdict has moved once and could again.
+* **Checked:** peer minutes of 600 or 1,500 leave the picture unchanged.
 * **Definition matters for Barcola:** his xA is 0.42 per 90 when it counts the
   quality of the shots he set up (used here), but 0.24 from Opta's
   pass-based model.
-* **Dribble success is not scored.** Barcola's 25 % ranks among the lowest in the pool,
-  but in Ligue 1 2015/16 the rate barely repeated from one half of the
-  season to the other.
-* **The method matters for Barcola.** Under the experimental v0.3 all three are
-  level at the top (Olise 100, Barcola 99, Cherki 98), as it rewards the size of
-  his chance getting and gives progression little weight.
 * **Not covered:** pressing, pressured passing and off-ball work (coverage
-  75 %), league strength, and set pieces (Olise and Cherki take many corners,
+  78 %), league strength, and set pieces (Olise and Cherki take many corners,
   which lifts their creativity).
 
 ## Evaluation
@@ -238,6 +220,8 @@ Reproduce everything below with:
 pip install -e .[dev]
 indice-bleu build 7 27            # Ligue 1 2015/16, StatsBomb Open Data (377 matches)
 indice-bleu evaluate 7 27 --role W --draws 200
+indice-bleu build wyscout France  # Ligue 1 2017/18, also England, Germany, Italy, Spain
+indice-bleu evaluate wyscout France
 ```
 
 ### Test catalogue
@@ -258,7 +242,45 @@ Year-on-year stability, transfers and expert review are not done yet. A metric
 only keeps its weight in the score if it passes the reliability and redundancy
 checks at the intended sample size.
 
-### Results — methodology 0.2.0
+### Results — methodology 0.4.0
+Built on four 2015/16 leagues (StatsBomb, 1,517 matches), always judging an
+idea on a league its weights were not learned from. Then locked (commit
+`96b69a6`) and tested once on five **unseen leagues, 2017/18** (Wyscout, 1,826
+matches). Rule set in advance: it becomes the default only if the whole 90 %
+interval of its gain over v0.2 is above zero.
+
+**How well do ratings from half the matches predict the npxG difference in
+the other half?** (correlation)
+
+| 2017/18, unseen | Ligue 1 | Premier League | Bundesliga | Serie A | La Liga | Mean |
+|---|---|---|---|---|---|---|
+| v0.2 | 0.38 | 0.39 | 0.40 | 0.43 | 0.33 | 0.386 |
+| v0.3 | 0.42 | **0.42** | 0.40 | 0.45 | 0.38 | 0.412 |
+| **v0.4** | **0.45** | 0.41 | 0.41 | **0.46** | 0.36 | **0.418** |
+| npxG + xA per 90 alone | 0.44 | 0.36 | **0.42** | 0.46 | **0.40** | 0.417 |
+
+| v0.4 minus | npxG difference (90 % interval) | Goal difference (90 % interval) |
+|---|---|---|
+| v0.2 | **+0.033 (+0.020 to +0.046)** | **+0.032 (+0.019 to +0.045)** |
+| v0.3 | +0.006 (−0.006 to +0.018) | +0.013 (+0.002 to +0.025) |
+| npxG + xA alone | +0.001 (−0.019 to +0.024) | +0.011 (−0.009 to +0.032) |
+
+* **Passed:** better than v0.2 in all five leagues.
+* **Level with plain npxG + xA**, where v0.2 trailed it. The score now explains
+  *how* a player contributes without predicting worse than the simple number.
+* **Repeats at least as well as v0.2:** headline reliability 0.73–0.83 against
+  0.66–0.79 here, and about the same in 2015/16 (0.76–0.84 against 0.75–0.82).
+* **What helped:** keeping the size of differences, and scoring fewer metrics.
+  Learned weights did not: each league wants different ones, and equal weights
+  did as well or better in leagues left out.
+* **Overlap:** npxG and box receptions exceed ρ 0.8 in 2 of 28 role-and-league
+  groups of 2015/16 (CM in England, FB in Italy), so both stay.
+
+The Wyscout data has no pressures, pressured passes or carries, and its xG is
+our own small model (`wyscout.py`), so this tests 7 of the 9 metrics. All
+nine leagues are now used up.
+
+### Earlier results — methodology 0.2.0
 
 v0.2 was designed on **Ligue 1 2015/16** (377 matches, 343 players with 900+
 minutes) and then checked, unchanged, on the **Premier League 2015/16** (380
@@ -313,47 +335,24 @@ unseen in the first half count as average. Correlations, from
 | Predictor | Ligue 1 | Premier League | La Liga | Serie A |
 |---|---|---|---|---|
 | Indice Bleu v0.1 | 0.35 | 0.36 | 0.47 | **0.50** |
-| Indice Bleu v0.2 (default) | 0.37 | 0.36 | 0.47 | **0.50** |
-| Indice Bleu v0.3 (experimental) | 0.44* | 0.42* | 0.50 | 0.46 |
+| Indice Bleu v0.2 | 0.37 | 0.36 | 0.47 | **0.50** |
+| Indice Bleu v0.3 | 0.44* | 0.42* | 0.50 | 0.46 |
 | npxG + xA per 90 alone | 0.39 | **0.46** | **0.52** | 0.45 |
 | The team's own npxG difference | 0.40 | 0.41 | 0.46 | 0.48 |
 
 \* v0.3 learned its weights from these matches, so these two are flattering.
 Learned on one of the two leagues and tested on the other, it gets 0.43 and 0.42.
 
-* **v0.2 does not predict better than v0.1.** The small gain on Ligue 1 did not
-  carry over. What v0.2 offers is a cleaner score: 13 metrics instead of 17,
-  none of them noise in Ligue 1, equally repeatable (0.82 in both leagues).
-* **Plain npxG + xA predicts results better than the score** in the Premier
-  League (90 % interval of the gap to v0.1: +0.02 to +0.15). The score describes *how*
-  players contribute; it is not the best measure of *how much*.
+* **v0.2 does not predict better than v0.1**, but it is cleaner: 13 metrics
+  instead of 17, none of them noise in Ligue 1.
 
-#### v0.3: weights learned from results (experimental)
-v0.3 changes two things. It keeps the size of a difference instead of a
-percentile (first by a mile and first by an inch no longer count the same), and
-it learns one set of category weights for all roles from match results
-(`evaluation.learn_category_weights`). Built on Ligue 1 and the Premier League
-only, then locked and tested once on La Liga and Serie A 2015/16 (760 matches).
-
-| 760 unseen matches | v0.2 | v0.3 | npxG + xA | v0.3 minus v0.2 (90 % interval) |
-|---|---|---|---|---|
-| npxG difference | 0.48 | 0.49 | 0.50 | +0.01 (−0.01 to +0.03) |
-| Goal difference | 0.40 | 0.42 | 0.41 | +0.02 (0.00 to +0.04) |
-
-* **Not enough to become the default.** It is better in La Liga and worse in
-  Serie A, both beyond chance, and level overall. It is also less repeatable
-  (headline reliability 0.65–0.77, against 0.75–0.82).
-* **It matches plain npxG + xA** overall, but so does v0.2 within error.
-* **Why it does not carry over: the right weights differ by league.** Fitted
-  separately, defending gets 3 % of the weight in La Liga and 38 % in Serie A,
-  progression 0 % in Ligue 1 and 30 % in Serie A. A single season cannot pin
-  down weights that hold everywhere.
-* Weights learned this way also absorb team strength, since good players
-  gather in good teams.
-
-La Liga and Serie A are now used up too. The complete seasons left in this
-format are the Indian Super League 2021/22 (115 matches) and women's leagues
-(up to 131): too small and too different to settle weights for the top five leagues.
+#### v0.3: weights learned from results
+v0.3 introduced sizes and learned one set of category weights from match
+results (`evaluation.learn_category_weights`), on Ligue 1 and the Premier League
+only. On unseen La Liga and Serie A 2015/16 (760 matches) it was level with v0.2:
+0.49 against 0.48 (interval of the gain −0.01 to +0.03), so it did not become the
+default. The reason led to v0.4: fitted separately, defending gets 3 % of the
+weight in La Liga and 38 % in Serie A, so one season cannot pin the weights down.
 
 ### Pipeline checks — UEFA Euro 2024
 

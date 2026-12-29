@@ -91,10 +91,11 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
 4. **Scoring v0.2** (done): possession value in, noisy metrics out. Designed on
    Ligue 1 2015/16 and checked on the Premier League, where it is as stable as
    v0.1 but predicts no better.
-   **v0.3** (done, experimental): weights learned from match results. On unseen
-   La Liga and Serie A it was level with v0.2 overall, so v0.2 stays the default
-   ([results](methodology.md#v03-weights-learned-from-results-experimental)).
-   Weight tuning stops here: no comparable unseen season is left to judge it on.
+   **v0.3** (done): weights learned from match results. On unseen
+   La Liga and Serie A it was level with v0.2.
+   **v0.4** (done, default): nine metrics, equal weights, size of differences
+   kept. Beat v0.2 in five unseen 2017/18 leagues and matches plain npxG + xA
+   ([results](methodology.md#results--methodology-040)).
 5. **Read-only API + three pages**: player profile, two-player comparison,
    methodology page. Each number links to its definition, sample size and
    reliability.

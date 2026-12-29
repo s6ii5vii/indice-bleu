@@ -5,7 +5,7 @@
 * ``weight_sensitivity`` – do conclusions survive plausible weight changes?
 * ``predictive_validity`` – do the ratings say anything about matches not yet seen?
 
-``learn_category_weights`` is how the optional v0.3 weights were obtained.
+``learn_category_weights`` is how the optional v0.3 weights were obtained; v0.4 weighs categories equally.
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ def _xg_xa(agg: pd.DataFrame) -> pd.DataFrame:
     return (90 * a["np_xg_plus_xa"] / (a["minutes"] + 270)).to_frame("rating")
 
 
-def predictive_validity(counts: pd.DataFrame, versions=("v0.1", "v0.2", "v0.3"), draws: int = 1000,
+def predictive_validity(counts: pd.DataFrame, versions=("v0.1", "v0.2", "v0.3", "v0.4"), draws: int = 1000,
                         seed: int = 0) -> pd.DataFrame:
     """Do ratings from half of the matches predict the other half? Compared with plain npxG + xA.
 

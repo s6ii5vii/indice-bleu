@@ -252,8 +252,10 @@ def aggregate(counts: pd.DataFrame) -> pd.DataFrame:
             .sort_values("minutes").drop_duplicates("player_id", keep="last")[["player_id", "team"]])
     agg = counts.groupby(["player_id"], as_index=False).agg(
         player=("player", "last"), minutes=("minutes", "sum"), matches=("match_id", "nunique"),
-        starts=("started", "sum"), **{c: (c, "sum") for c in COUNT_COLUMNS},
+        starts=("started", "sum"),
     )
+    # A count the provider never records must stay missing, not become zero.
+    agg = agg.merge(counts.groupby("player_id")[COUNT_COLUMNS].sum(min_count=1).reset_index(), on="player_id")
     return agg.merge(role, on="player_id").merge(team, on="player_id")
 
 

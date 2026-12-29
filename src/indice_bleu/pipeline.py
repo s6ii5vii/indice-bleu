@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import __version__
+from . import __version__, wyscout
 from .events import flatten_events
 from .ingest import StatsBombOpenData, data_root, file_sha256
 from .metrics import COUNT_COLUMNS, aggregate, player_match_counts
@@ -30,7 +30,7 @@ from .minutes import player_spells, team_minutes_check
 from .scoring import Methodology, score_players
 
 
-def derived_dir(competition_id: int, season_id: int, out_root: Path | None = None) -> Path:
+def derived_dir(competition_id: int | str, season_id: int | str, out_root: Path | None = None) -> Path:
     root = Path(out_root) if out_root is not None else data_root() / "derived"
     return root / f"{competition_id}_{season_id}"
 
@@ -70,11 +70,15 @@ def build_counts(src: StatsBombOpenData, competition_id: int, season_id: int,
     return pd.concat(all_counts, ignore_index=True), inputs, quality
 
 
-def build(competition_id: int, season_id: int, out_root: Path | None = None,
+def build(competition_id: int | str, season_id: int | str, out_root: Path | None = None,
           ref: str = "master", method: Methodology | None = None, progress=print) -> Path:
     method = method or Methodology.load()
-    src = StatsBombOpenData(ref=ref)
-    counts, inputs, quality = build_counts(src, competition_id, season_id, progress)
+    if competition_id == "wyscout":
+        source, ref = "wyscout-open", "v1"
+        counts, inputs, quality = wyscout.build_counts(season_id)
+    else:
+        source = "statsbomb-open-data"
+        counts, inputs, quality = build_counts(StatsBombOpenData(ref=ref), competition_id, season_id, progress)
     for q in quality:
         progress(f"  DATA QUALITY: {q}")
     out = derived_dir(competition_id, season_id, out_root)
@@ -87,7 +91,7 @@ def build(competition_id: int, season_id: int, out_root: Path | None = None,
         "built_at": datetime.now(timezone.utc).isoformat(),
         "package_version": __version__,
         "git_sha": _git_sha(),
-        "source": "statsbomb-open-data",
+        "source": source,
         "source_ref": ref,
         "competition_id": competition_id,
         "season_id": season_id,
@@ -102,7 +106,7 @@ def build(competition_id: int, season_id: int, out_root: Path | None = None,
     return out
 
 
-def load_counts(competition_id: int, season_id: int, out_root: Path | None = None) -> pd.DataFrame:
+def load_counts(competition_id: int | str, season_id: int | str, out_root: Path | None = None) -> pd.DataFrame:
     path = derived_dir(competition_id, season_id, out_root) / "player_match_counts.csv"
     if not path.exists():
         raise FileNotFoundError(f"{path} not found; run `indice-bleu build {competition_id} {season_id}` first")

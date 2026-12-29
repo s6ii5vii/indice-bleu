@@ -7,21 +7,19 @@ For every metric the methodology lists:
    pooled rate of the player's peer group and ``k`` the metric's prior
    strength. Small samples are pulled toward the peer average instead of
    producing extreme results from 60 minutes of football.
-3. **Percentile** of the shrunk rate within the peer group (same primary
-   role, >= ``min_minutes_peer``). Lower-is-better metrics are inverted.
-4. **Category score** = weighted mean of metric percentiles.
-5. **Headline** = weighted mean of *measured* category scores using the
-   role's category weights. Categories with no measured metric (off-ball in
+3. **Size**: distance from the average role peer (same primary role, >=
+   ``min_minutes_peer``), in units of the metric's spread among outfield
+   players. Positive is good, also for lower-is-better metrics.
+4. **Category** = mean size of its metrics.
+5. **Value** = weighted sum of the *measured* categories: equal weights in
+   v0.4, learned from match results in v0.3. It reads as npxG difference per
+   90 above the average peer. Categories with no measured metric (off-ball in
    event-only data) are excluded and reported through ``coverage``.
+6. **Scores** = percentiles of value and categories within the peer group.
+   Relative to the peer pool, never an absolute quality scale.
 
-The headline is an *average of percentiles*, not itself a percentile. It is
-relative to the peer pool, never an absolute quality scale.
-
-v0.3 (``"scale": "size"``) replaces steps 3-5: a metric's *size* is its
-distance from the average role peer in units of its spread among outfield
-players, a category is the mean size of its metrics, and ``value`` is their sum
-under weights learned from match results (npxG difference per 90 above the
-average peer). Its scores are percentiles of those within the peer group.
+v0.1 and v0.2 average metric *percentiles* with hand-set role weights instead
+of steps 3-6. That path stays so their scores can be reproduced.
 """
 
 from __future__ import annotations
@@ -37,7 +35,7 @@ import pandas as pd
 from .metrics import CATEGORIES, METRICS, REGISTRY, Metric, metric_num_den
 
 SCORED_CATEGORIES = [c for c in CATEGORIES if c != "context"]
-DEFAULT_VERSION = "v0.2"  # v0.3 did not beat it clearly on unseen leagues (docs/methodology.md)
+DEFAULT_VERSION = "v0.4"  # beat v0.2 on five unseen leagues (docs/methodology.md)
 OUTFIELD = ["CB", "FB", "DM", "CM", "AM", "W", "ST"]
 
 

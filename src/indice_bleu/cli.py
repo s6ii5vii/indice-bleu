@@ -40,29 +40,33 @@ def _load_counts(args) -> pd.DataFrame:
         raise SystemExit(str(exc)) from None
 
 
+def _id(text):
+    return int(text) if text.isdigit() else text
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="indice-bleu")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("coverage", help="audit data available for players")
     c.add_argument("names", nargs="+")
     b = sub.add_parser("build", help="download + compute a competition-season")
-    b.add_argument("competition_id", type=int)
-    b.add_argument("season_id", type=int)
+    b.add_argument("competition_id", type=_id, help="StatsBomb id, or wyscout")
+    b.add_argument("season_id", type=_id, help="StatsBomb id, or England, France, Germany, Italy, Spain")
     b.add_argument("--ref", default="master", help="statsbomb/open-data git ref (pin a SHA for studies)")
     p = sub.add_parser("profile", help="explain one player's score")
-    p.add_argument("competition_id", type=int)
-    p.add_argument("season_id", type=int)
+    p.add_argument("competition_id", type=_id, help="StatsBomb id, or wyscout")
+    p.add_argument("season_id", type=_id, help="StatsBomb id, or England, France, Germany, Italy, Spain")
     p.add_argument("name")
     e = sub.add_parser("evaluate", help="reliability, redundancy and weight sensitivity")
-    e.add_argument("competition_id", type=int)
-    e.add_argument("season_id", type=int)
+    e.add_argument("competition_id", type=_id, help="StatsBomb id, or wyscout")
+    e.add_argument("season_id", type=_id, help="StatsBomb id, or England, France, Germany, Italy, Spain")
     e.add_argument("--role", default="W")
     e.add_argument("--draws", type=int, default=100)
     k = sub.add_parser("compare", help="compare players over a full league season")
     k.add_argument("names", nargs="+")
     k.add_argument("--min-minutes", type=float, default=900.0)
     for command in (p, e, k):
-        command.add_argument("--methodology", default=DEFAULT_VERSION, choices=["v0.1", "v0.2", "v0.3"])
+        command.add_argument("--methodology", default=DEFAULT_VERSION, choices=["v0.1", "v0.2", "v0.3", "v0.4"])
     args = ap.parse_args(argv)
     pd.set_option("display.width", 160)
 
@@ -132,6 +136,8 @@ def main(argv=None):
                     "own_role", "attacking", "creativity", "progression", "defending"):
             table[col] = table[col].map("{:.0f}".format)
         table["coverage"] = table["coverage"].map("{:.0%}".format)
+        if "value" in s:  # percentiles bunch near 100; the value behind them does not
+            table.insert(4, "value", s["value"].map("{:+.2f}".format).to_numpy())
         print(table.T.to_string())
         print("\nPer 90 or rate (percentile, higher is always better)")
         lines = pd.DataFrame({s.loc[i, "player"]: [f"{r:.2f} ({p:.0f})" for r, p in zip(m["raw"][i], m["percentile"][i])]

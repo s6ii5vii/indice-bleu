@@ -7,24 +7,23 @@ reproducible metrics. Every score shows its sample size, reliability, data
 coverage and methodology version. Features the data cannot support (off-ball
 movement, underutilisation) are shown as gaps, never simulated.
 
-**Status:** Phase 1 (data foundation) + scoring methodology v0.2, tested on
-StatsBomb Open Data (four 2015/16 leagues, UEFA Euro 2024), plus a first
+**Status:** Phase 1 (data foundation) + scoring methodology v0.4, built on
+four 2015/16 leagues and tested on five unseen 2017/18 leagues, plus a first
 league-season comparison of Barcola, Olise and Cherki. There is no web UI
 yet, deliberately. The project uses free data only.
 
 ## First comparison: 2024/25 league season
 Against 276 wingers and attacking midfielders in the top five leagues:
 
-| | Score | Attacking | Creativity | Progression | Defending | Team-adjusted |
-|---|---|---|---|---|---|---|
-| Olise | 91 | 91 | 97 | 91 | 76 | 72 |
-| Barcola | 81 | 99 | 80 | 72 | 62 | 62 |
-| Cherki | 80 | 75 | 99 | 84 | 36 | 74 |
+| | Value | Score | Attacking | Creativity | Progression | Defending | Team-adjusted rank |
+|---|---|---|---|---|---|---|---|
+| Barcola | +0.24 | 100 | 99 | 95 | 96 | 84 | 6 |
+| Olise | +0.22 | 99 | 93 | 99 | 95 | 93 | 15 |
+| Cherki | +0.16 | 98 | 80 | 100 | 91 | 31 | 1 |
 
-The plain score puts Olise first. Once the dominance of PSG and Bayern is
-removed, Olise and Cherki are level and Barcola is third.
-The score describes how players contribute; plain xG + xA still predicts
-results at least as well.
+Barcola and Olise are level at the top, Cherki just behind. Once the dominance
+of PSG and Bayern is removed, Cherki comes first. Value is the xG difference per
+90 minutes that comes with the player instead of an average one in his role.
 [How to read this](docs/methodology.md#league-season-comparison-202425).
 
 ## Quick start
@@ -37,7 +36,7 @@ indice-bleu build 55 282                # download + compute Euro 2024
 indice-bleu profile 55 282 "Lamine Yamal"
 indice-bleu evaluate 55 282 --role W
 indice-bleu compare Barcola Olise Cherki # full 2024/25 league season
-indice-bleu compare Barcola Olise Cherki --methodology v0.3   # experimental, learned weights
+indice-bleu build wyscout France         # Ligue 1 2017/18: Mbappé, Neymar, Thauvin
 ```
 
 Raw downloads go to `data/raw/` (with `provenance.jsonl`). Derived outputs
@@ -53,5 +52,7 @@ git-ignored. Set `INDICE_BLEU_DATA` to relocate both.
 ## Data attribution
 Analyses built on StatsBomb Open Data: data provided by **StatsBomb (Hudl)**.
 Use is subject to their terms at https://github.com/statsbomb/open-data.
+2017/18 events: Wyscout, published by
+[Pappalardo et al. (2019)](https://doi.org/10.1038/s41597-019-0247-7).
 League-season totals: FBref / Opta through a community copy, for private
 analysis only. Positions: transfermarkt-datasets (CC0).
