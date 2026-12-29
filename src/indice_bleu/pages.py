@@ -27,7 +27,7 @@ CATEGORIES = [c for c in SCORED_CATEGORIES if c != "off_ball"]
 SCORE_RELIABILITY = 0.78
 
 # Shown on a profile to describe a style; not part of the score.
-STYLE = ["np_shots_p90", "np_goals_minus_xg_p90", "key_passes_p90", "passes_into_box_p90", "dribbles_won_p90",
+STYLE = ["team_xg_involvement", "np_shots_p90", "np_goals_minus_xg_p90", "key_passes_p90", "passes_into_box_p90", "dribbles_won_p90",
          "dribble_success", "pressures_padj_p90", "dribbled_past_p90"]
 
 ADJUSTED = " Adjusted for how much of the ball the opponent has."
@@ -43,6 +43,7 @@ PLAIN = {  # metric: (label, definition)
     "turnover_rate": ("Losing the ball", "Share of actions on the ball that lose it. Lower is better."),
     "recoveries_padj_p90": ("Ball recoveries", "Loose balls won back." + ADJUSTED),
     "tackles_interceptions_padj_p90": ("Tackles and interceptions", "Tackles won plus interceptions." + ADJUSTED),
+    "team_xg_involvement": ("Share of the team's chances", "Own shots and shots set up, as a share of the team's xG while on the pitch."),
     "np_shots_p90": ("Shots", "Shots, without penalties."),
     "np_goals_minus_xg_p90": ("Finishing", "Goals above what the chances were worth. Mostly luck over one season."),
     "key_passes_p90": ("Shots set up", "Passes that lead straight to a shot."),

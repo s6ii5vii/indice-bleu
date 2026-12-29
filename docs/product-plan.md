@@ -99,8 +99,8 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
 5. **Player pages** (done): `indice-bleu pages` writes rankings, profiles,
    two-player comparisons and a methodology page as one HTML file. An API and
    a server would add upkeep without showing anything more.
-6. **Case study 1 (Barcola)** published as a research note with the evidence
-   behind it, including where the evidence is inconclusive.
+6. **Case study 1 (Barcola)** (done): [the result](barcola.md), including where
+   the evidence is inconclusive.
 
 Explicitly **out of MVP**: computer vision, tracking-derived features,
 underutilisation claims, video clips, "best winger in the world" rankings.
@@ -158,66 +158,11 @@ Each module's job is listed in `src/indice_bleu/__init__.py`.
 Planned addition: `tracking/` (Phase 4), kept separate so tracking-derived
 features can never leak into an event-only score.
 
-## Case study 1: Bradley Barcola
+## Case study 1: Bradley Barcola (done)
 
-**Research question:** Is Bradley Barcola one of the most valuable left
-wingers to his own team's attacking system?
-
-This is a hypothesis to test. The study must be able to conclude *no*, or
-*the data cannot tell*.
-
-### Event-data audit (done)
-
-`indice-bleu coverage Barcola` against StatsBomb Open Data:
-
-| Competition | Match | Minutes | Role |
-|---|---|---|---|
-| Euro 2024 | France v Poland | 62 | LW |
-| Euro 2024 | Portugal v France (ET) | 15 | LW |
-| Euro 2024 | Spain v France | 34 | CF → LW → LM |
-| Ligue 1 22/23 | PSG v Lyon (for Lyon) | 75 | LCF/RCF |
-| Ligue 1 22/23 | Lyon v PSG (for Lyon) | 8 | LM |
-| **Total** | | **~194** | none for PSG |
-
-**Conclusion:** open event data cannot answer the question. Free 2024/25
-season totals answer the individual half of it
-([results](methodology.md#league-season-comparison-202425)): elite chance
-getting, middling progression for his role, and a profile that benefits from
-PSG's dominance (as Olise's does from Bayern's, and more than Cherki's from Lyon's).
-
-### Sub-questions → evidence → data needed
-
-| Sub-question | Evidence | Data |
-|---|---|---|
-| Ball progression & dribbling | progressive carries, carries into box, dribbles (volume + shrunk success), by zone and pressure | events |
-| Attacking threat | npxG, box receptions, xA, possession value added (xT/VAEP, v0.2) | events |
-| Relationship with team-mates | pass network on the left side; combinations ending in shots; who finds him and from where | events |
-| Effect on defenders / space for others | defenders drawn, team-mate space when he makes a run | **tracking** |
-| Does PSG use him optimally? | *Opportunity:* progressive receptions, share of left-side entries ending with him. *Underuse:* runs not found. | events (opportunity); **tracking** (underuse) |
-| Defensive responsibility | pressures, final-third pressures, recoveries, dribbled-past; opponent attacks down his flank | events (+ tracking for positioning) |
-| Comparison with similar left wingers | category profile v. Ligue 1 W pool (≥ 900 min); later a cross-league elite pool | events, multiple leagues |
-
-### Incremental plan
-
-1. **Baseline profile** (done): 2024/25 totals against top-five-league peers,
-   with weight sensitivity and team adjustment.
-2. **Trend:** several seasons, to see which traits last (his 2024/25 dribble
-   success was well below his earlier seasons).
-3. **Off-ball:** build run and space metrics on open tracking data, then
-   apply them to France at World Cup 2022. Barcola was not in that squad, so
-   his own off-ball value stays untestable with free data.
-4. **Write-up:** supported / contradicted / untestable.
-
-### What would count as an answer
-* "Most valuable to his team's attacking system" needs **both**:
-  * high individual rates against Ligue 1 wingers (category percentiles ≥ 80,
-    stable under the weight-sensitivity test), **and**
-  * high team importance: share of PSG's npxG + xA while on the pitch,
-    and team performance with versus without him (with-or-without-you
-    analysis, used with caution because of confounding).
-* If the rates are high but team importance is moderate, the honest answer
-  is "an elite individual profile in a system that spreads threat", not "the
-  most valuable".
+[An elite individual season in a team that spreads its threat](barcola.md). His
+off-ball value stays untestable with free data: the only open tracking data on
+France is World Cup 2022, and he was not in that squad.
 
 ## Later case studies: Olise and Cherki
 
