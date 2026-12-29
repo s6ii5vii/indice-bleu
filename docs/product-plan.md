@@ -164,13 +164,31 @@ features can never leak into an event-only score.
 off-ball value stays untestable with free data: the only open tracking data on
 France is World Cup 2022, and he was not in that squad.
 
-## Later case studies: Olise and Cherki
+## Case study 2: Michael Olise
 
-**Olise.** First profile done from season totals. Open: separating set-piece
-creation, which the totals do not split, and opponent-strength splits.
-His "best winger in the world" question requires a **cross-league pool** with
-league-strength adjustment. That adjustment is an open methodological problem
-and will be presented as such.
+**Question:** is Olise one of the best wingers in the top five leagues, once
+corners and free kicks, Bayern's dominance and the opponents are allowed for?
+"Best in the world" is not testable: it needs a league-strength adjustment
+nobody has with free data.
+
+**Pass mark, set before the analysis.** One of the best = top 10 % of the 189
+wingers of 2024/25 (19th or better) on value, in every one of these:
+
+1. **As scored**, under other category weights and with any one metric dropped.
+2. **Without set pieces**: his and every other winger's dead-ball creation taken out.
+3. **Without Bayern's dominance**: the team-adjusted rank.
+
+Two more tests decide whether it is a lasting level or one good season:
+
+4. **Opponents:** his shots and passes to a shot fall no more than other
+   forwards' do against strong opponents and in the Champions League.
+5. **Seasons:** already in the top quarter of forwards for creating shots at
+   Crystal Palace, and again in 2025/26.
+
+Known beforehand from the comparison: 4th as scored and 11th team-adjusted.
+Tests 2, 4 and 5 were not.
+
+## Later case study: Cherki
 
 **Cherki.** Uses the **AM** peer group (different weights and
 benchmarks). If he splits time between AM and wide roles, the profile is
