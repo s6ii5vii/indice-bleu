@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from indice_bleu.evaluation import split_half_reliability
+from indice_bleu.evaluation import learn_category_weights, predictive_validity, split_half_reliability
 from indice_bleu.league import compare, match_roles, season_counts
 from indice_bleu.metrics import COUNT_COLUMNS, METRICS, REGISTRY
 from indice_bleu.scoring import Methodology, _check_no_double_counting, score_players
@@ -32,15 +32,17 @@ def test_registry_is_consistent():
     _check_no_double_counting([m for m in REGISTRY if m.scored])
 
 
-def test_every_methodology_is_valid_and_v01_is_frozen():
-    for version in ("v0.1", "v0.2"):
+def test_every_methodology_is_valid_and_published_ones_are_frozen():
+    for version in ("v0.1", "v0.2", "v0.3"):
         method = Methodology.load(version)
         for names in (method.raw.get("metrics"), method.raw.get("season_total_metrics")):
             metrics = Methodology.from_dict({**method.raw, "metrics": names}).scored_metrics()
             _check_no_double_counting(metrics)
             assert all(m.status == "measured" and m.category != "context" for m in metrics)
+    prints = {v: Methodology.load(v).fingerprint for v in ("v0.1", "v0.2", "v0.3")}
+    assert prints == {"v0.1": "cb4c89565c83", "v0.2": "a6855f518c53", "v0.3": "5c819a038bee"}
     v01 = Methodology.load("v0.1")
-    assert v01.fingerprint == "cb4c89565c83" and len(v01.scored_metrics()) == 17
+    assert len(v01.scored_metrics()) == 17
     xg = next(m for m in Methodology.load("v0.2").scored_metrics() if m.id == "np_xg_p90")
     assert xg.prior_strength == 690  # the config overrides the registry default
 
@@ -160,3 +162,38 @@ def test_reliability_ignores_differences_between_roles():
             for p in range(60) for m in range(10)]
     r = split_half_reliability(pd.DataFrame(rows)).set_index("metric")["reliability"]
     assert r["np_xg_p90"] < 0.5 and r["xa_p90"] > 0.9
+
+
+def test_v03_keeps_the_size_of_a_difference():
+    agg = _agg(40).assign(box_receipts=1.0)  # no spread: leaves npxG as the only attacking metric
+    agg["np_xg"] = np.linspace(4, 6, 40)
+    far = agg.assign(np_xg=agg["np_xg"].where(agg["player_id"] < 39, 12.0))
+    v03 = Methodology.load("v0.3")
+    near, away = (score_players(a, v03)["scores"].set_index("player_id") for a in (agg, far))
+    assert away.loc[39, "attacking"] == near.loc[39, "attacking"]  # best at npxG either way...
+    assert away.loc[39, "value"] > near.loc[39, "value"]  # ...but worth more when far ahead
+    assert near["value"].mean() == pytest.approx(0, abs=1e-9) and near["indice_bleu"].between(0, 100).all()
+
+
+def _season(rng, n_teams=12, rounds=16):
+    """Synthetic season in which only passing skill (xA) creates npxG."""
+    skill = rng.normal(0, 1, n_teams * 5)
+    rows = []
+    for m in range(rounds * n_teams // 2):
+        for t in rng.choice(n_teams, 2, replace=False):
+            squad = range(t * 5, t * 5 + 5)
+            made = sum(skill[p] for p in squad)
+            for p in squad:
+                rows.append({**dict.fromkeys(COUNT_COLUMNS, 1.0), "match_id": m, "match_date": f"{m:04d}",
+                             "player_id": p, "player": str(p), "team_id": t, "team": str(t), "role_group": "W",
+                             "started": True, "minutes": 90.0, "xa": 5 + skill[p] + rng.normal(0, 0.3),
+                             "dribbles_won": rng.poisson(3), "np_xg": 1 + (made + rng.normal()) / 25, "np_goals": 0})
+    return pd.DataFrame(rows)
+
+
+def test_learned_weights_and_validity_find_what_drives_results():
+    season = _season(np.random.default_rng(0))
+    w = learn_category_weights([season], Methodology.load("v0.3"))
+    assert min(w.values()) >= 0 and w["creativity"] > 3 * w["progression"]
+    r = predictive_validity(season, draws=50).set_index("rating")["r_npxg"]
+    assert r["v0.3"] > 0.5

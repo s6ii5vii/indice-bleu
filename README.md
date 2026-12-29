@@ -8,7 +8,7 @@ coverage and methodology version. Features the data cannot support (off-ball
 movement, underutilisation) are shown as gaps, never simulated.
 
 **Status:** Phase 1 (data foundation) + scoring methodology v0.2, tested on
-StatsBomb Open Data (Ligue 1 and Premier League 2015/16, UEFA Euro 2024), plus a first
+StatsBomb Open Data (four 2015/16 leagues, UEFA Euro 2024), plus a first
 league-season comparison of Barcola, Olise and Cherki. There is no web UI
 yet, deliberately. The project uses free data only.
 
@@ -37,6 +37,7 @@ indice-bleu build 55 282                # download + compute Euro 2024
 indice-bleu profile 55 282 "Lamine Yamal"
 indice-bleu evaluate 55 282 --role W
 indice-bleu compare Barcola Olise Cherki # full 2024/25 league season
+indice-bleu compare Barcola Olise Cherki --methodology v0.3   # experimental, learned weights
 ```
 
 Raw downloads go to `data/raw/` (with `provenance.jsonl`). Derived outputs

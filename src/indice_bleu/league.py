@@ -23,7 +23,7 @@ import pandas as pd
 from .evaluation import weight_sensitivity
 from .ingest import data_root, download
 from .metrics import COUNT_COLUMNS, METRICS, _possession_factor
-from .scoring import Methodology, headline_from_categories, score_players
+from .scoring import DEFAULT_VERSION, Methodology, headline_from_categories, score_players
 
 SEASON = "2024-25"
 FILES = {
@@ -132,8 +132,8 @@ def load_season() -> pd.DataFrame:
     return season_counts(pd.read_csv(folder / "fbref.csv"), pd.read_csv(folder / "transfermarkt.csv"))
 
 
-def team_adjusted(agg: pd.DataFrame, result: dict, method: Methodology) -> pd.Series:
-    """Headline of each peer-pool player after removing what team dominance predicts.
+def team_adjusted(agg: pd.DataFrame, result: dict, method: Methodology, role: str) -> pd.Series:
+    """Headline of each peer-pool player in ``role`` after removing what team dominance predicts.
 
     Every metric is regressed on the team's pass share across the pool, and the
     residuals are ranked instead of the rates. Players at dominant clubs are
@@ -141,20 +141,26 @@ def team_adjusted(agg: pd.DataFrame, result: dict, method: Methodology) -> pd.Se
     lower end for them, and the plain headline as the upper end.
     """
     scores = result["scores"].set_index("player_id")
-    pool = scores.index[scores["in_peer_pool"]]
+    pool = scores.index[scores["in_peer_pool"] & scores["primary_role"].eq(role)]
     rates = result["metrics"].pivot(index="player_id", columns="metric", values="shrunk").loc[pool].dropna(axis=1, how="all")
     a = agg.set_index("player_id").loc[pool]
     x = np.column_stack([np.ones(len(a)), a["team_passes"] / a["match_passes"]])
     residual = rates - x @ np.linalg.lstsq(x, rates.to_numpy(), rcond=None)[0]
-    pct = residual.rank(pct=True) * 100
-    for m in pct:
+    if method.uses_size:  # same units as the plain score
+        size = result["metrics"].pivot(index="player_id", columns="metric", values="size").loc[pool, rates.columns]
+        adjusted = residual * size.std() / rates.std()
+    else:
+        adjusted = residual.rank(pct=True) * 100
+    for m in adjusted:
         if not METRICS[m].higher_is_better:
-            pct[m] = 100 - pct[m]
-    categories = pct.T.groupby(lambda m: METRICS[m].category).mean().T
-    return headline_from_categories(categories.join(scores["primary_role"]), method.category_weights)[0]
+            adjusted[m] = -adjusted[m] if method.uses_size else 100 - adjusted[m]
+    categories = adjusted.T.groupby(lambda m: METRICS[m].category).mean().T
+    headline = headline_from_categories(categories.assign(primary_role=role), method.category_weights)[0]
+    return headline.rank(pct=True) * 100 if method.uses_size else headline
 
 
-def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, draws: int = 200) -> dict:
+def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, draws: int = 200,
+            version: str = DEFAULT_VERSION) -> dict:
     """Score the named players against one shared pool: everyone in any of their roles.
 
     A shared pool puts, say, a winger and an attacking midfielder on the same
@@ -177,18 +183,19 @@ def compare(agg: pd.DataFrame, names: list[str], min_minutes: float = 900.0, dra
         raise ValueError(f"Below {min_minutes:.0f} minutes: " + ", ".join(
             f"{p.player} ({p.minutes:.0f})" for p in short.itertuples()) + ". Lower --min-minutes to include them.")
 
-    method = Methodology.load()
+    method = Methodology.load(version)
     # Totals have no locations, so the counts that possession value replaced stand in for it.
     method = Methodology.from_dict({**method.raw, "min_minutes_peer": min_minutes,
                                     "metrics": method.raw["season_total_metrics"]})
     ids, roles = chosen["player_id"].tolist(), sorted(chosen["primary_role"].unique())
     known = agg[agg["primary_role"].notna()]
     own = score_players(known, method)["scores"].set_index("player_id")
-    shared = known[known["primary_role"].isin(roles)].assign(primary_role=chosen["primary_role"].mode()[0])
+    role = chosen["primary_role"].mode()[0]
+    shared = known.assign(primary_role=known["primary_role"].where(~known["primary_role"].isin(roles), role))
     result = score_players(shared, method)
     ranks = weight_sensitivity(shared, method, draws=draws).set_index("player_id")
     scores = result["scores"].set_index("player_id").loc[ids]
-    adjusted = team_adjusted(shared, result, method)
+    adjusted = team_adjusted(shared, result, method, role)
     scores = scores.join(ranks[["rank_p05", "rank_p95"]]).assign(
         team_adjusted=adjusted, team_adjusted_rank=adjusted.rank(ascending=False),
         role=chosen["primary_role"].tolist(), own_role=own.loc[ids, "indice_bleu"], own_pool=own.loc[ids, "peer_pool"])

@@ -18,4 +18,4 @@ Layers (kept as separate modules on purpose):
 * ``cli``         the ``indice-bleu`` command
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

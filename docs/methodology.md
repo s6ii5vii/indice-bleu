@@ -94,8 +94,9 @@ the adjustment compensates for that.
 
 ## Scoring
 
-Config: `src/indice_bleu/methodology/v0.2.json`. Code: `scoring.py`. v0.1 stays
-available, unchanged, as `Methodology.load("v0.1")`.
+Config: `src/indice_bleu/methodology/v0.2.json`. Code: `scoring.py`. v0.1
+(unchanged) and the experimental [v0.3](#v03-weights-learned-from-results-experimental)
+stay available through `--methodology` or `Methodology.load("v0.1")`.
 Every output carries `methodology = "<version>+<config fingerprint>"`.
 
 ### What the number means
@@ -222,6 +223,9 @@ stand in for possession value. All players in the named players' roles with
 * **Dribble success is not scored.** Barcola's 25 % ranks among the lowest in the pool,
   but in Ligue 1 2015/16 the rate barely repeated from one half of the
   season to the other.
+* **The method matters for Barcola.** Under the experimental v0.3 all three are
+  level at the top (Olise 100, Barcola 99, Cherki 98), as it rewards the size of
+  his chance getting and gives progression little weight.
 * **Not covered:** pressing, pressured passing and off-ball work (coverage
   75 %), league strength, and set pieces (Olise and Cherki take many corners,
   which lifts their creativity).
@@ -297,26 +301,59 @@ reliability fell to 0.47, and it punishes those asked to take risks.
 No scored pair reaches ρ 0.8 inside any role with 20+ players. The closest are
 the two pressure metrics (0.78, ST and CM) and pass value with xA (0.78, FB).
 In the Premier League two pairs do: the pressure metrics for ST (0.83, n = 38)
-and npxG with box receptions for CM (0.86, n = 23). To revisit in v0.3.
+and npxG with box receptions for CM (0.86, n = 23).
+v0.3 drops final-third pressures and keeps both of the second pair.
 
 #### Predictive validity
 Players were scored on half of the matches, and line-up averages used to
-predict the npxG difference of the other half (both directions).
+predict the npxG difference of the other half (both directions). Players
+unseen in the first half count as average. Correlations, from
+`evaluation.predictive_validity`:
 
-| Predictor | Ligue 1 (design) | Premier League (check) |
-|---|---|---|
-| Indice Bleu v0.1 | 0.35 | 0.36 |
-| Indice Bleu v0.2 | 0.37 | 0.36 |
-| npxG + xA per 90 alone | 0.38 | **0.45** |
-| The team's own npxG difference | 0.40 | 0.41 |
+| Predictor | Ligue 1 | Premier League | La Liga | Serie A |
+|---|---|---|---|---|
+| Indice Bleu v0.1 | 0.35 | 0.36 | 0.47 | **0.50** |
+| Indice Bleu v0.2 (default) | 0.37 | 0.36 | 0.47 | **0.50** |
+| Indice Bleu v0.3 (experimental) | 0.44* | 0.42* | 0.50 | 0.46 |
+| npxG + xA per 90 alone | 0.39 | **0.46** | **0.52** | 0.45 |
+| The team's own npxG difference | 0.40 | 0.41 | 0.46 | 0.48 |
+
+\* v0.3 learned its weights from these matches, so these two are flattering.
+Learned on one of the two leagues and tested on the other, it gets 0.43 and 0.42.
 
 * **v0.2 does not predict better than v0.1.** The small gain on Ligue 1 did not
   carry over. What v0.2 offers is a cleaner score: 13 metrics instead of 17,
   none of them noise in Ligue 1, equally repeatable (0.82 in both leagues).
 * **Plain npxG + xA predicts results better than the score** in the Premier
   League (90 % interval of the gap to v0.1: +0.02 to +0.15). The score describes *how*
-  players contribute; it is not yet the best measure of *how much*. The
-  hand-set category weights are the obvious suspect.
+  players contribute; it is not the best measure of *how much*.
+
+#### v0.3: weights learned from results (experimental)
+v0.3 changes two things. It keeps the size of a difference instead of a
+percentile (first by a mile and first by an inch no longer count the same), and
+it learns one set of category weights for all roles from match results
+(`evaluation.learn_category_weights`). Built on Ligue 1 and the Premier League
+only, then locked and tested once on La Liga and Serie A 2015/16 (760 matches).
+
+| 760 unseen matches | v0.2 | v0.3 | npxG + xA | v0.3 minus v0.2 (90 % interval) |
+|---|---|---|---|---|
+| npxG difference | 0.48 | 0.49 | 0.50 | +0.01 (−0.01 to +0.03) |
+| Goal difference | 0.40 | 0.42 | 0.41 | +0.02 (0.00 to +0.04) |
+
+* **Not enough to become the default.** It is better in La Liga and worse in
+  Serie A, both beyond chance, and level overall. It is also less repeatable
+  (headline reliability 0.65–0.77, against 0.75–0.82).
+* **It matches plain npxG + xA** overall, but so does v0.2 within error.
+* **Why it does not carry over: the right weights differ by league.** Fitted
+  separately, defending gets 3 % of the weight in La Liga and 38 % in Serie A,
+  progression 0 % in Ligue 1 and 30 % in Serie A. A single season cannot pin
+  down weights that hold everywhere.
+* Weights learned this way also absorb team strength, since good players
+  gather in good teams.
+
+La Liga and Serie A are now used up too. The complete seasons left in this
+format are the Indian Super League 2021/22 (115 matches) and women's leagues
+(up to 131): too small and too different to settle weights for the top five leagues.
 
 ### Pipeline checks — UEFA Euro 2024
 

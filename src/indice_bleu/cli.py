@@ -15,12 +15,12 @@ import json
 import pandas as pd
 
 from .coverage import find_player_appearances
-from .evaluation import redundancy, split_half_reliability, weight_sensitivity
+from .evaluation import predictive_validity, redundancy, split_half_reliability, weight_sensitivity
 from .ingest import StatsBombOpenData
 from .league import SEASON, compare, load_season
 from .metrics import METRICS, aggregate
 from .pipeline import build, load_counts
-from .scoring import explain, score_players
+from .scoring import DEFAULT_VERSION, Methodology, explain, score_players
 
 # Competitions where the case-study players could plausibly appear.
 DEFAULT_AUDIT = [(55, 282), (7, 235), (7, 108), (9, 281), (43, 106), (55, 43), (16, 4)]
@@ -61,6 +61,8 @@ def main(argv=None):
     k = sub.add_parser("compare", help="compare players over a full league season")
     k.add_argument("names", nargs="+")
     k.add_argument("--min-minutes", type=float, default=900.0)
+    for command in (p, e, k):
+        command.add_argument("--methodology", default=DEFAULT_VERSION, choices=["v0.1", "v0.2", "v0.3"])
     args = ap.parse_args(argv)
     pd.set_option("display.width", 160)
 
@@ -78,7 +80,7 @@ def main(argv=None):
         out = build(args.competition_id, args.season_id, ref=args.ref)
         print(f"wrote {out}")
     elif args.cmd == "profile":
-        res = score_players(aggregate(_load_counts(args)))
+        res = score_players(aggregate(_load_counts(args)), Methodology.load(args.methodology))
         row = _find(res["scores"], args.name)
         ex = explain(res, row["player_id"])
         def clean(v):
@@ -92,10 +94,10 @@ def main(argv=None):
         print(json.dumps(clean(ex), indent=2, ensure_ascii=False))
     elif args.cmd == "evaluate":
         counts = _load_counts(args)
-        agg = aggregate(counts)
-        res = score_players(agg)
+        agg, method = aggregate(counts), Methodology.load(args.methodology)
+        res = score_players(agg, method)
         print("== split-half reliability (within roles) ==")
-        print(split_half_reliability(counts).to_string(index=False))
+        print(split_half_reliability(counts, method=method).to_string(index=False))
         red = redundancy(res, args.role)
         scope = f"role {args.role}"
         if red.empty:
@@ -105,13 +107,18 @@ def main(argv=None):
         flagged = red[red["flag"]] if not red.empty else red
         print(flagged.to_string(index=False) if len(flagged) else "  none")
         print(f"\n== weight sensitivity, role {args.role} (pool players) ==")
-        ws = weight_sensitivity(agg, draws=args.draws)
+        ws = weight_sensitivity(agg, method, draws=args.draws)
         pool = res["scores"].loc[res["scores"]["in_peer_pool"], "player_id"]
         ws = ws[ws["player_id"].isin(pool) & ws["primary_role"].eq(args.role)]
         print(ws.sort_values("indice_bleu", ascending=False).head(15).round(1).to_string(index=False))
+        print("\n== predicting the unseen half of the season (correlation with match difference) ==")
+        if counts["match_id"].nunique() < 200:
+            print("  needs a full league season")
+        else:
+            print(predictive_validity(counts).round(3).to_string(index=False))
     elif args.cmd == "compare":
         try:
-            res = compare(load_season(), args.names, args.min_minutes)
+            res = compare(load_season(), args.names, args.min_minutes, version=args.methodology)
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
         s, m = res["scores"], res["metrics"]
