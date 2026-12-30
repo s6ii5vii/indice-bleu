@@ -8,174 +8,230 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Indice Bleu: __TITLE__">
 <meta property="og:description" content="__SUMMARY__">
+<meta name="theme-color" content="#1b3aa6">
 <style>
+/* Anybody and Archivo, cut down to Latin letters. SIL Open Font License 1.1, https://scripts.sil.org/OFL */
+@font-face { font-family: Display; src: url(data:font/woff2;base64,__DISPLAY__) format("woff2"); font-weight: 800; font-stretch: 50% 150%; }
+@font-face { font-family: Text; src: url(data:font/woff2;base64,__TEXT__) format("woff2"); font-weight: 400 700; }
+
+/* The page is the shirt: royal blue, one red chest band edged in white. */
 :root {
   color-scheme: light dark;
-  --blue: #0055a4; --red: #d92d20;          /* the flag: first player, second player */
-  --field-blue: #0055a4; --field-red: #d92d20;
-  --page: #ffffff; --ink: #0c1a33; --quiet: #55637c; --line: #d5dce8; --peer: #b4c0d3; --wash: #edf2f9;
-  --display: "Avenir Next Condensed", Bahnschrift, "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
-  --text: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shirt: #1b3aa6; --band: #d81e2e;
+  --page: #ffffff; --ink: #101d52; --quiet: #536091; --line: #d3dbf3; --wash: #eef2fc; --peer: #9dafe2;
+  --first: #1b3aa6; --second: #d81e2e;      /* the two players in a comparison */
+  --tint: 27 58 166;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --blue: #5b9bf0; --red: #f0604f; --field-blue: #0a4c90; --field-red: #ae2419;
-          --page: #0e1628; --ink: #eef3fb; --quiet: #a3b1c9; --line: #2b3850; --peer: #48587a; --wash: #18233a; }
+  :root { --page: #0b1234; --ink: #eef2ff; --quiet: #a7b3e0; --line: #29356f; --wash: #151f52; --peer: #4d60a8;
+          --first: #7c9aff; --second: #ff6470; --tint: 96 128 255; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 var(--text); }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 Text, system-ui, sans-serif; }
 h1, h2, h3, p, table, ul, ol, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3, .display { font-family: Display, Text, sans-serif; font-weight: 800; line-height: 1; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.field :focus-visible { outline-color: #fff; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--first); outline-offset: 2px; }
+.shirt :focus-visible, .red :focus-visible { outline-color: #fff; }
 main:focus-visible { outline: none; }
-.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
 .num { font-variant-numeric: tabular-nums; }
-.quiet { color: var(--quiet); }
+.shirt { background: var(--shirt); color: #fff; }
+section { padding-top: 3.5rem; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.25rem); font-stretch: 110%; text-wrap: balance; }
+h2 + p { max-width: 42rem; margin-top: .6rem; color: var(--quiet); }
 
-header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; padding-block: .9rem; }
-.brand { font: 700 1.35rem/1 var(--display); text-decoration: none; margin-right: auto; }
-nav { display: flex; gap: 1.25rem; }
-nav a { text-decoration: none; padding: .25rem 0; border-bottom: 3px solid transparent; }
-nav a[aria-current] { border-color: var(--blue); }
+/* names stretch to the width they are given, see fit() */
+[data-fit] { display: block; white-space: nowrap; font-stretch: 100%; }
+[data-fit] > span { display: inline-block; }
+.sign { font-family: Text, sans-serif; font-weight: 700; margin-right: .04em; }
+
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; padding-block: 1rem; }
+.brand { font-size: 1.25rem; font-stretch: 130%; text-decoration: none; margin-right: auto; }
+nav { display: flex; gap: 1.5rem; }
+nav a { text-decoration: none; padding: .3rem 0; border-bottom: 3px solid transparent; }
+nav a:hover { border-color: rgb(255 255 255 / .45); }
+nav a[aria-current] { border-color: #fff; }
 
 .find { position: relative; width: 16rem; max-width: 100%; }
-.find input { width: 100%; padding: .5rem .75rem; border: 1px solid var(--quiet); border-radius: 4px; background: var(--page); color: var(--ink); }
-.find input::placeholder { color: var(--quiet); opacity: 1; }
+.find input { width: 100%; padding: .55rem .85rem; border: 1px solid rgb(255 255 255 / .55); border-radius: 6px; background: rgb(8 20 84 / .35); color: #fff; }
+.find input::placeholder { color: #dbe3ff; opacity: 1; }
 .find ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; list-style: none; background: var(--page); color: var(--ink);
-  border: 1px solid var(--quiet); border-radius: 4px; max-height: 20rem; overflow: auto; }
-.find li { padding: .45rem .75rem; cursor: pointer; }
+  border: 1px solid var(--line); border-radius: 6px; max-height: 20rem; overflow: auto; }
+.find li { padding: .5rem .85rem; cursor: pointer; }
 .find li small { display: block; color: var(--quiet); }
 .find li[aria-selected=true], .find li:hover { background: var(--wash); }
 
-h1 { font: 700 clamp(2.4rem, 7vw, 4.25rem)/1 var(--display); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
-h2 { font: 700 1.75rem/1.15 var(--display); margin-bottom: .35rem; }
-h3 { font: 700 1.2rem/1.2 var(--display); }
-section { padding: 2.75rem 0 0; }
-.intro { max-width: 40rem; color: var(--quiet); }
+/* home: ten places on a pitch */
+.home { padding-block: 1.5rem 2.5rem; }
+.home h1 { font-size: 2.2rem; font-stretch: 88%; text-wrap: balance; }
+.lead { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2.5rem; margin-top: 1rem; }
+.lead p { max-width: 44rem; color: #dbe3ff; }
+.who-for { display: flex; border: 1px solid rgb(255 255 255 / .55); border-radius: 6px; padding: 3px; }
+.who-for button { border: 0; background: none; color: #fff; padding: .4rem .9rem; border-radius: 4px; cursor: pointer; }
+.who-for button[aria-pressed=true] { background: #fff; color: var(--shirt); font-weight: 600; }
+.pitch { position: relative; margin-top: 1.75rem; aspect-ratio: 1100 / 560; }
+.pitch svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pitch ul { list-style: none; }
+.pitch li { position: absolute; width: 16.5%; transform: translate(-50%, -50%); }
+.pitch a { display: block; text-decoration: none; background: var(--shirt); padding: .15rem .4rem .35rem; }
+.pitch .first { display: block; min-height: 1.3em; font-size: .9rem; line-height: 1.3; }
+.pitch .last { height: 2.4rem; line-height: 2.4rem; }
+.pitch .tab { display: flex; align-items: center; gap: .5rem; margin-top: .3rem; font-size: .85rem; line-height: 1.2; }
+.pitch .tab b { background: var(--band); padding: .2rem .45rem; font-size: .95rem; font-weight: 700; }
+.pitch a:hover .last { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
 
 /* rankings */
-.top { padding: 2.5rem 0 1.5rem; }
-.top p { margin-top: .75rem; max-width: 40rem; }
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding-bottom: 1rem; }
-.roles { display: flex; flex-wrap: wrap; gap: .25rem; }
-.roles button { border: 0; background: none; padding: .4rem .75rem; border-radius: 4px; cursor: pointer; }
+.roles { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1.25rem 0 1rem; }
+.roles button { border: 1px solid var(--line); background: none; padding: .45rem .9rem; border-radius: 6px; cursor: pointer; }
 .roles button:hover { background: var(--wash); }
-.roles button[aria-pressed=true] { background: var(--field-blue); color: #fff; }
-.filters label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
-.filters input { width: 1.1rem; height: 1.1rem; accent-color: var(--field-blue); }
+.roles button[aria-pressed=true] { background: var(--shirt); border-color: var(--shirt); color: #fff; font-weight: 600; }
 table { width: 100%; border-collapse: collapse; }
-.rank { width: 4.5rem; }
 th { font-weight: 400; color: var(--quiet); text-align: right; vertical-align: bottom; padding: .5rem; font-size: .9rem; }
-td { text-align: right; padding: .55rem .5rem; border-top: 1px solid var(--line); }
+td { text-align: right; padding: .6rem .5rem; }
 .left, th.left { text-align: left; }
+.who small, .name small { display: block; font: 400 .9rem/1.35 Text, sans-serif; color: var(--quiet); }
 .who { font-weight: 600; }
-.who a { text-decoration: none; }
-.who a:hover { text-decoration: underline; }
-.who small { display: block; font-weight: 400; color: var(--quiet); }
-.value { font-weight: 600; }
-.more { margin: 1.25rem 0; padding: .55rem 1rem; border: 1px solid var(--quiet); border-radius: 4px; background: none; cursor: pointer; }
+.ranking { border-spacing: 3px; border-collapse: separate; }
+.ranking .rank { width: 4rem; white-space: nowrap; text-align: right; padding-right: 1rem; }
+.ranking td.rank { font-size: 1.3rem; font-stretch: 85%; color: var(--quiet); }
+.name a { font-family: Display, sans-serif; font-weight: 800; font-size: 1.3rem; font-stretch: 85%; line-height: 1.15; text-decoration: none; }
+.name a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.ranking td.value { font-size: 1.4rem; font-stretch: 85%; padding-right: 1.25rem; }
+.heat { width: 6.4rem; text-align: center; background: rgb(var(--tint) / calc(var(--p) * .0042)); }
+.ranking th.heat { background: none; text-align: center; }
+.heat.top { background: var(--shirt); color: #fff; font-weight: 700; }
+.more { margin: 1.25rem 0 0; padding: .6rem 1.1rem; border: 1px solid var(--quiet); border-radius: 6px; background: none; cursor: pointer; }
 .more:hover { background: var(--wash); }
 
-/* profile and comparison fields */
-.field { background: var(--field-blue); color: #fff; }
-.field .find input { background: #fff; color: #0c1a33; border-color: #fff; }
-.field .find input::placeholder { color: #55637c; }
-.profile .wrap { padding-block: 2.5rem 2rem; }
-.profile h1 { margin-bottom: .6rem; }
-.profile .lead { font-size: 1.25rem; line-height: 1.4; max-width: 38rem; margin-top: 1.1rem; }
-.profile .find { margin-top: 1.5rem; }
-.flag { display: grid; grid-template-columns: 1fr minmax(15rem, .8fr) 1fr; }
-/* names line up with the text below */
-.flag { --edge: max(1.5rem, calc(50vw - 32.5rem)); }
-.flag > div { padding-block: 2.25rem; padding-inline: 1.5rem; display: flex; flex-direction: column; min-width: 0; }
-.flag .blue { padding-left: var(--edge); }
-.flag .red { padding-right: var(--edge); }
-.flag h1 { font-size: clamp(1.7rem, 4.2vw, 3.1rem); margin-bottom: .6rem; }
-.flag h1 a { text-decoration: none; }
-.flag h1 a:hover { text-decoration: underline; }
-.flag .find { margin-top: auto; padding-top: 1.5rem; }
-.flag .find ul { top: calc(100% + 4px); }
-.flag .red { background: var(--field-red); }
-.flag .white { justify-content: center; text-align: center; }
-.flag .white strong { font: 700 1.75rem/1.1 var(--display); text-wrap: balance; }
-.flag .white p { margin-top: .6rem; }
-.big { font: 700 1.9rem/1.1 var(--display); margin-top: 1rem; }
-
-/* swarm */
-.swarm { position: relative; margin-top: 1.5rem; }
-.swarm svg { display: block; width: 100%; height: auto; cursor: pointer; }
-.swarm text { font: 13px var(--text); fill: currentColor; }
-.tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); background: var(--ink); color: var(--page);
-  padding: .35rem .6rem; border-radius: 4px; font-size: .875rem; line-height: 1.35; white-space: nowrap; z-index: 4; }
+/* profile: the chest band is the scale */
+.profile { padding-block: 1.5rem 2.5rem; overflow: hidden; }
+.profile h1 { line-height: 1.02; padding-bottom: .05em; }
+[data-fit] + [data-fit] { margin-top: .16em; }
+.facts { font-size: 1.1rem; color: #dbe3ff; }
+.verdict { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-top: 2rem; }
+.verdict p { font-size: clamp(1.4rem, 3vw, 2rem); font-stretch: 100%; }
+.scale { position: relative; margin-top: .75rem; }
+.scale svg { display: block; width: 100%; height: auto; cursor: pointer; overflow: visible; }
+.scale text { font: 500 14px Text, sans-serif; fill: currentColor; }
+.scale .mark { font: 800 34px Display, sans-serif; }
+.scale .mark .sign { font: 700 34px Text, sans-serif; }
+.tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); background: #fff; color: #101d52; border: 1px solid #101d52;
+  padding: .35rem .65rem; border-radius: 4px; font-size: .9rem; line-height: 1.35; white-space: nowrap; z-index: 4; }
 .tip b { display: block; }
-
-/* stat rows: label and definition, number, position among peers */
-.group { margin-top: 1.75rem; }
-.stat { display: grid; grid-template-columns: minmax(11rem, 1.1fr) 5rem minmax(9rem, 1.4fr) 3rem; gap: .25rem 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
-.stat.head { border-top: 2px solid var(--ink); padding: .6rem 0; }
-.stat > .num { text-align: right; }
-.versus .stat { grid-template-columns: 4.5rem 1fr 4.5rem; padding: .7rem 0; }
-.versus .stat > :nth-child(1) { text-align: left; }
-.versus .mid { text-align: center; }
-.versus .mid summary { justify-content: center; }
-.versus .track { margin-top: .45rem; }
-details summary { cursor: pointer; list-style: none; text-decoration: underline dotted var(--quiet) 1px; text-underline-offset: .25em; display: flex; }
+.half { display: grid; grid-template-columns: 1fr 1fr; gap: 2.75rem 4rem; margin-top: 1.75rem; }
+.cat { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: .5rem; border-bottom: 3px solid var(--ink); }
+.cat h3 { font-size: 1.25rem; font-stretch: 100%; }
+.cat .display { font-size: 2.5rem; font-stretch: 90%; }
+.stat { display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; padding: .8rem 0 .2rem; }
+.stat .bar { grid-column: 1 / -1; }
+.bar { height: 12px; background: var(--wash); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--first); }
+.bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--page); box-shadow: 0 0 0 .5px var(--quiet); }
+.style .bar i { background: var(--peer); }
+details summary { cursor: pointer; list-style: none; text-decoration: underline dotted var(--quiet) 1px; text-underline-offset: .25em; }
 details summary::-webkit-details-marker { display: none; }
-details p { color: var(--quiet); font-size: .9rem; margin-top: .2rem; }
-.track { position: relative; height: 16px; }
-.track::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); }
-.track::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px; height: 10px; background: var(--peer); }
-.track i { position: absolute; z-index: 1; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px var(--page); }
-.track i.b { background: var(--red); }
-.head .track i { top: 0; width: 16px; height: 16px; margin-left: -8px; }
-.tie i { transform: translateY(-5px); }
-.tie i.b { transform: translateY(5px); }
-.plain i { background: var(--quiet); }
+details p { color: var(--quiet); font-size: .95rem; margin-top: .2rem; }
+.sure { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.75rem 4rem; margin-top: 1.5rem; }
+.sure dt { font-size: 1.25rem; font-stretch: 95%; line-height: 1.15; }
+.sure dd { color: var(--quiet); margin-top: .4rem; max-width: 34rem; }
+
+/* comparison: the flag, then bars from the middle like television match stats */
+.flag { --edge: max(1.5rem, calc(50vw - 34.5rem)); display: grid; grid-template-columns: 1fr minmax(15rem, .7fr) 1fr; }
+.flag > div { padding: 2.5rem 2rem; display: flex; flex-direction: column; min-width: 0; min-height: 24rem; }
+.flag .shirt { padding-left: var(--edge); }
+.flag .red { padding-right: var(--edge); background: var(--band); color: #fff; }
+.flag .red .find input { background: rgb(90 0 10 / .3); }
+.flag h1 { margin-bottom: 1rem; }
+.flag h1 a { text-decoration: none; }
+.flag h1 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+.flag .big { font-size: 2.6rem; font-stretch: 100%; margin: auto 0 .3rem; padding-top: 1.25rem; }
+.flag .find { margin-top: 1.25rem; }
+.flag .white { justify-content: center; text-align: center; padding-inline: 1.5rem; background: #fff; color: #101d52; }
+.flag .white strong { font-size: 2rem; font-stretch: 90%; line-height: 1.05; text-wrap: balance; }
+.flag .white p { margin-top: .75rem; }
 .key { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-top: .75rem; }
-.key span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); margin-right: .5rem; vertical-align: -1px; }
+.key span::before { content: ""; display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--dot); margin-right: .5rem; vertical-align: -1px; }
+.duel { max-width: 56rem; margin: 2.25rem auto 0; }
+.duel .row { display: grid; grid-template-columns: 5rem 1fr 5rem; align-items: baseline; gap: .4rem 1rem; padding: .7rem 0; }
+.duel .row > :nth-child(3) { text-align: right; }
+.duel .mid { text-align: center; }
+.duel .bars { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.duel .bars div { height: 12px; background: var(--wash); position: relative; }
+.duel .bars i { position: absolute; inset-block: 0; background: var(--first); opacity: .38; }
+.duel .bars div:first-child i { right: 0; }
+.duel .bars div:last-child i { left: 0; background: var(--second); }
+.duel .bars i.ahead { opacity: 1; }
+.duel .ahead { font-weight: 700; }
+.duel .head { padding-top: .5rem; }
+.duel .head > .display { font-size: 2.2rem; font-stretch: 90%; font-weight: 800; }
+.duel .head h3 { font-size: 1.25rem; }
+.duel .head .bars div { height: 20px; }
 
-.sure { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1.25rem; }
-.sure dt { font: 700 1.2rem/1.2 var(--display); }
-.sure dd { color: var(--quiet); margin-top: .25rem; }
-
-.how section { max-width: 44rem; }
+.how h1 { font-size: clamp(2.1rem, 5.6vw, 4.1rem); font-stretch: 88%; }
+.how section { max-width: 46rem; }
+.how.top { padding-block: 1.5rem 2.75rem; }
+.how.top p { max-width: 46rem; margin-top: 1rem; font-size: 1.1rem; }
 .how p, .how li { margin-top: .6rem; }
+.how h2 + p { color: inherit; }
 .how ol, .how ul { padding-left: 1.25rem; }
-.scroll { overflow-x: auto; }
+.how td { border-top: 1px solid var(--line); vertical-align: top; }
 .how table { margin-top: 1rem; }
-.how td { vertical-align: top; }
+.scroll { overflow-x: auto; }
 
-footer { margin-top: 3.5rem; border-top: 1px solid var(--line); color: var(--quiet); font-size: .9rem; }
-footer .wrap { padding-block: 1.25rem 2rem; }
-footer strong { color: var(--ink); }
-footer a { margin-right: .5rem; }
+footer { margin-top: 5rem; border-top: 10px solid var(--band); font-size: .95rem; }
+footer .wrap { padding-block: 1.75rem 2.5rem; }
+footer .stripe { height: 3px; background: #fff; margin-top: 5px; }
+footer a { margin-right: .75rem; }
 
 @media (max-width: 46rem) {
-  .wrap { padding: 0 1rem; }
+  .wrap { padding-inline: 1rem; }
+  header .wrap { gap: .6rem 1.25rem; }
   .brand { width: 100%; }
   #search, header .find { width: 100%; }
-  .wide { display: none; }
+  section { padding-top: 2.75rem; }
+  .pitch { aspect-ratio: 343 / 600; margin-inline: -.4rem; }
+  .pitch li { width: 31%; }
+  .pitch a { padding-inline: .3rem; }
+  .pitch .first { font-size: .8rem; }
+  .pitch .last { height: 1.75rem; line-height: 1.75rem; }
+  .pitch .tab { font-size: .72rem; gap: .35rem; }
+  .pitch .tab b { font-size: .85rem; padding: .15rem .35rem; }
+  .roles { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; scrollbar-width: none; }
+  .roles button { white-space: nowrap; }
+  .ranking, .ranking tbody { display: block; }
+  .ranking thead, .wide { display: none; }
+  .ranking tr { display: grid; grid-template-columns: 2.25rem repeat(4, 1fr); gap: 3px; padding: .7rem 0; border-top: 1px solid var(--line); }
+  .ranking td { padding: 0; }
+  .ranking td.rank { width: auto; text-align: left; }
+  .ranking .name { grid-column: 2 / 5; }
+  .ranking td.value { padding: 0; }
+  .ranking .heat { width: auto; padding: .3rem 0; margin-top: .35rem; line-height: 1.2; }
+  .ranking .heat:nth-of-type(5) { grid-column: 2; }
+  .heat::before { content: attr(data-label); display: block; font-size: .72rem; font-weight: 400; }
+  .half, .sure { grid-template-columns: 1fr; gap: 2.25rem; }
   .flag { grid-template-columns: 1fr 1fr; }
-  .flag > div, .flag .blue, .flag .red { padding: 1.5rem 1rem; }
-  .flag .white { grid-column: 1 / -1; order: 3; border-bottom: 1px solid var(--line); }
-  .stat { grid-template-columns: 1fr 4rem 3rem; }
-  .stat .track { grid-column: 1 / -1; }
-  .stat > :nth-child(3) { order: 4; }
-  .versus .stat { grid-template-columns: 3.75rem 1fr 3.75rem; }
-  .versus .stat > :nth-child(3) { order: 0; }
+  .flag > div { padding: 1.5rem 1rem; min-height: 0; }
+  .flag .shirt { padding-left: 1rem; }
+  .flag .red { padding-right: 1rem; }
+  .flag .big { font-size: 1.9rem; }
+  .flag .find input { padding-inline: .6rem; }
+  .flag .white { grid-column: 1 / -1; order: 3; }
+  .duel .row { grid-template-columns: 3.75rem 1fr 3.75rem; column-gap: .5rem; }
 }
-@media print { header, .find, .more { display: none; } .field { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+@media print { header, .find, .more, .who-for { display: none; } .shirt, .red, .heat, .bar i, .bars i { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <a class="brand" href="#/">Indice Bleu</a>
-  <nav aria-label="Pages"><a href="#/" data-page="rank">Rankings</a><a href="#/compare" data-page="compare">Compare</a><a href="#/how" data-page="how">How it works</a></nav>
+<header class="shirt"><div class="wrap">
+  <a class="brand display" href="#/">Indice Bleu</a>
+  <nav aria-label="Pages"><a href="#/" data-page="rank">Players</a><a href="#/compare" data-page="compare">Compare</a><a href="#/how" data-page="how">How it works</a></nav>
   <div id="search"></div>
 </div></header>
 <main id="main" tabindex="-1"></main>
-<footer><div class="wrap" id="foot"></div></footer>
+<footer class="shirt"><div class="stripe"></div><div class="wrap" id="foot"></div></footer>
 <script type="application/json" id="data">__DATA__</script>
 <script>
 "use strict";
@@ -192,7 +248,7 @@ let role = Object.keys(ROLES).find(r => D.pools[r]), french = D.hasNation, last 
 
 /* helpers: all text goes through text nodes, never innerHTML */
 function el(tag, attrs, ...kids) {
-  const svg = ["svg", "circle", "line", "text"].includes(tag);
+  const svg = ["svg", "g", "rect", "circle", "line", "text", "tspan"].includes(tag);
   const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
@@ -204,6 +260,7 @@ function el(tag, attrs, ...kids) {
 const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/gi, "o").replace(/ł/gi, "l").replace(/ı/g, "i").toLowerCase();
 const two = v => Math.round(v * 100) / 100;
 const signed = v => (two(v) < 0 ? "−" : two(v) > 0 ? "+" : "") + Math.abs(two(v)).toFixed(2);
+const big = (v, tag = "span") => { const s = signed(v); return /\d/.test(s[0]) ? [s] : [el(tag, { class: "sign" }, s[0]), s.slice(1)]; };
 const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const minutes = p => p.minutes.toLocaleString("en-GB") + " minutes";
 const about = p => `${p.team}, ${ROLES[p.role][1]}`;
@@ -237,25 +294,83 @@ function finder(label, pick) {
   return el("div", { class: "find" }, input, list);
 }
 
-/* every peer as a dot on the value scale; marked = [[id, colour], ...] */
-function swarm(key, marked, colours) {
-  const rows = D.pools[key].rows, all = Object.keys(rows), small = innerWidth < 740, W = small ? 420 : 1000, r = small ? 4 : 5, pad = small ? 22 : 40;
-  const vals = all.map(i => rows[i][VALUE]), lo = Math.floor(Math.min(...vals) * 20) / 20, hi = Math.ceil(Math.max(...vals) * 20) / 20;
+const narrow = matchMedia("(max-width: 46rem)");  // the same point as the phone styles
+
+/* Print a name the way a shirt does: as wide as the space, wide letters for short names and narrow for long ones. */
+function fit() {
+  for (const box of main.querySelectorAll("[data-fit]")) {
+    const text = box.firstChild, room = box.clientWidth, [least, most] = box.dataset.fit.split(" ").map(Number);
+    const width = (stretch, size) => { text.style.fontStretch = stretch + "%"; text.style.fontSize = size + "px"; return text.getBoundingClientRect().width; };
+    let size = least;
+    if (width(150, size) < room) size = Math.min(most, size * room / width(150, size));
+    let lo = 50, hi = 150;
+    if (width(50, size) > room) { size *= room / width(50, size); hi = 50; }
+    while (hi - lo > .5) { const mid = (lo + hi) / 2; width(mid, size) > room ? hi = mid : lo = mid; }
+    width(lo, Math.floor(size * 10) / 10);
+  }
+}
+const stretch = (text, least, most, tag = "span") => el(tag, { class: "display", "data-fit": `${least} ${most}` }, el("span", {}, text));
+/* "Kylian" above "Mbappé"; a single name stays whole */
+const parts = name => { const at = name.indexOf(" "); return at < 0 ? ["", name] : [name.slice(0, at), name.slice(at + 1)]; };
+/* a long name on a narrow space takes two lines */
+function lines(name, least, most) {
+  const [a, b] = parts(name);
+  return a ? [stretch(a, least, most), " ", stretch(b, least, most)] : [stretch(b, least, most)];
+}
+
+/* the ten places: role, then x and y in % of a pitch played left to right */
+const PLACES = [["CB", 13, 31], ["CB", 13, 69], ["FB", 32, 13], ["FB", 32, 87], ["DM", 33, 50], ["CM", 51.5, 33], ["AM", 60, 65], ["W", 77.5, 13], ["W", 77.5, 87], ["ST", 89, 46]];
+const TALL = [["CB", 26, 90], ["CB", 74, 90], ["FB", 16, 74], ["FB", 84, 74], ["DM", 50, 68], ["CM", 30, 53], ["AM", 66, 40], ["W", 17, 24], ["W", 81, 24], ["ST", 50, 9]];
+function pitch() {
+  const tall = narrow.matches, W = tall ? 600 : 1100, H = tall ? 1050 : 560;
+  const s = { fill: "none", stroke: "#fff", "stroke-opacity": .4, "stroke-width": tall ? 3.5 : 2 }, svg = el("svg", { viewBox: `0 0 ${W} ${H}`, "aria-hidden": "true" });
+  const L = tall ? H : W, B = tall ? W : H, rect = (x, y, w, h, a) => svg.append(el("rect", tall ? { x: y, y: H - x - w, width: h, height: w, ...a } : { x, y, width: w, height: h, ...a }));
+  rect(2, 2, L - 4, B - 4, s);
+  const deep = L * .15, wide = B * .56, six = L * .052, near = B * .27;
+  for (const x of [2, L - 2 - deep]) rect(x, (B - wide) / 2, deep, wide, s);
+  for (const x of [2, L - 2 - six]) rect(x, (B - near) / 2, six, near, s);
+  svg.append(el("line", tall ? { x1: 2, x2: W - 2, y1: H / 2, y2: H / 2, ...s } : { x1: W / 2, x2: W / 2, y1: 2, y2: H - 2, ...s }), el("circle", { cx: W / 2, cy: H / 2, r: L * .085, ...s }));
+  const taken = {};
+  return el("div", { class: "pitch" }, svg, el("ul", {}, (tall ? TALL : PLACES).map(([r, x, y]) => {
+    const pool = D.pools[r]?.rows; if (!pool) return null;
+    const n = taken[r] = (taken[r] ?? -1) + 1;
+    const i = Object.keys(pool).filter(j => !french || D.players[j].french).sort((a, b) => pool[b][VALUE] - pool[a][VALUE])[n];
+    if (!i) return null;
+    const p = D.players[i], [first, last] = parts(p.name), v = signed(pool[i][VALUE]);
+    return el("li", { style: `left:${x}%;top:${y}%` }, el("a", { href: "#/player/" + i, "aria-label": `${p.name}, ${about(p)}, value ${v}` },
+      el("span", { class: "first" }, first), stretch(last, tall ? 23 : 32, tall ? 25 : 36), el("span", { class: "tab" }, el("b", { class: "num" }, v), el("span", {}, p.team))));
+  })));
+}
+
+/* every peer as a dot on the value scale, drawn as the chest band; marked = [[id, colour], ...] */
+function scale(key, marked, duel) {
+  const rows = D.pools[key].rows, all = Object.keys(rows), small = narrow.matches, W = Math.min(1104, innerWidth - (small ? 32 : 48)), r = small ? 4.5 : 6, pad = small ? 14 : 24, gap = 2 * r + 1.5;
+  const vals = all.map(i => rows[i][VALUE]), lo = Math.min(...vals), hi = Math.max(...vals);
   const x = v => pad + (v - lo) / (hi - lo) * (W - 2 * pad), slots = {}, pts = [];
   for (const i of all.sort((a, b) => rows[a][VALUE] - rows[b][VALUE])) {
-    const slot = Math.round(x(rows[i][VALUE]) / (2 * r + 1)), n = slots[slot] = (slots[slot] ?? -1) + 1;
+    const slot = Math.round(x(rows[i][VALUE]) / gap), n = slots[slot] = (slots[slot] ?? -1) + 1;
     pts.push({ i, x: x(rows[i][VALUE]), level: (n % 2 ? -1 : 1) * Math.ceil(n / 2) });
   }
-  const reach = Math.max(...pts.map(p => Math.abs(p.level))) * (2 * r + 1) + 14, mid = reach + 34, H = mid + reach + 30;
+  const reach = Math.max(...pts.map(p => Math.abs(p.level)), 1) * gap + r + (small ? 14 : 18), top = duel ? 26 : 58, mid = top + reach, H = mid + reach + 34;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Value of all ${all.length} ${poolName(key)}. ` + marked.map(([i]) => `${D.players[i].name} ${signed(rows[i][VALUE])}`).join(", ") + ". The rankings list every value." });
-  svg.append(el("line", { x1: x(0), x2: x(0), y1: 24, y2: H - 24, stroke: colours.text, "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
-    el("text", { x: x(0), y: 14, "text-anchor": "middle" }, "average, 0.00"));
-  const step = hi - lo > .3 || small ? .1 : .05;
-  for (let v = Math.ceil(lo / step - .001) * step; v <= hi + .001; v += step) if (Math.abs(v) > .001) svg.append(el("text", { x: x(v), y: H - 6, "text-anchor": "middle" }, signed(v)));
-  const top = Object.fromEntries(marked);
-  for (const p of pts) { p.y = mid + p.level * (2 * r + 1); if (!top[p.i]) svg.append(el("circle", { cx: p.x, cy: p.y, r, fill: colours.peer })); }
-  for (const [i, colour] of marked) { const p = pts.find(q => q.i === i); svg.append(el("circle", { cx: p.x, cy: p.y, r: 2 * r, fill: colour, stroke: colours.page, "stroke-width": 3 })); }
-  const tip = el("div", { class: "tip", hidden: true }), box = el("div", { class: "swarm" }, svg, tip);
+  const wideBar = (y, h, fill) => svg.append(el("rect", { x: -3000, width: 6000 + W, y, height: h, fill }));
+  if (duel) wideBar(top, 2 * reach, "var(--wash)");
+  else { wideBar(top, 2 * reach, "var(--band)"); for (const y of [top - 9, top + 2 * reach + 5]) wideBar(y, 4, "#fff"); }
+  svg.append(el("line", { x1: x(0), x2: x(0), y1: top, y2: top + 2 * reach, stroke: duel ? "var(--quiet)" : "#fff", "stroke-width": 2, "stroke-dasharray": "5 5" }));
+  const step = hi - lo > .3 || small ? .1 : .05, base = H - 4;
+  svg.append(el("text", { x: x(0), y: base, "text-anchor": "middle" }, "average"));
+  for (let v = Math.ceil(lo / step - .001) * step; v <= hi + .001; v += step) if (Math.abs(x(v) - x(0)) > 60) svg.append(el("text", { x: Math.max(18, Math.min(W - 18, x(v))), y: base, "text-anchor": "middle" }, signed(v)));
+  const chosen = Object.fromEntries(marked);
+  for (const p of pts) { p.y = mid + p.level * gap; if (!chosen[p.i]) svg.append(el("circle", { cx: p.x, cy: p.y, r, fill: duel ? "var(--peer)" : "rgba(255,255,255,.5)" })); }
+  for (const [i, colour] of marked) {
+    const p = pts.find(q => q.i === i), g = el("g", {});
+    if (!duel) g.append(el("text", { class: "mark", x: Math.max(48, Math.min(W - 48, p.x)), y: 34, "text-anchor": "middle" }, big(rows[i][VALUE], "tspan")), el("line", { x1: p.x, x2: p.x, y1: 44, y2: mid, stroke: "#fff", "stroke-width": 3 }));
+    g.append(el("circle", { cx: p.x, cy: duel ? p.y : mid, r: duel ? 11 : 14, fill: colour, stroke: duel ? "var(--page)" : "var(--shirt)", "stroke-width": duel ? 3 : 4 }));
+    svg.append(g);
+    if (!duel && !matchMedia("(prefers-reduced-motion: reduce)").matches)  // from the average to where this player belongs
+      g.animate([{ transform: `translateX(${x(0) - p.x}px)` }, { transform: "none" }], { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }
+  const tip = el("div", { class: "tip", hidden: true }), box = el("div", { class: "scale" }, svg, tip);
   const near = e => { const b = svg.getBoundingClientRect(), k = W / b.width, px = (e.clientX - b.left) * k, py = (e.clientY - b.top) * k;
     let best = null, d = 900; for (const p of pts) { const q = (p.x - px) ** 2 + (p.y - py) ** 2; if (q < d) { d = q; best = p; } } return [best, b.width / W]; };
   svg.addEventListener("pointermove", e => { const [p, k] = near(e); tip.hidden = !p; if (!p) return;
@@ -266,53 +381,60 @@ function swarm(key, marked, colours) {
   return box;
 }
 
-const track = dots => el("div", { class: "track" + (dots.length > 1 && Math.abs(dots[0] - dots[1]) < 3 ? " tie" : ""), "aria-hidden": "true" }, dots.map((p, n) => p === null ? null : el("i", { class: n ? "b" : null, style: `left:${Math.min(98.5, Math.max(1.5, p))}%` })));
 const define = m => el("details", {}, el("summary", {}, m.label), el("p", {}, m.text + (m.share ? "" : " Per 90 minutes.")));
+const score = v => v === null ? "–" : String(v);
 
 /* pages */
 function rankings(all) {
-  document.title = "Rankings, Indice Bleu";
+  document.title = "Players, Indice Bleu";
   const pool = D.pools[role].rows, size = Object.keys(pool).length;
   let list = Object.keys(pool).filter(i => !french || D.players[i].french).sort((a, b) => pool[a][RANK] - pool[b][RANK]);
   const total = list.length; if (!all) list = list.slice(0, 25);
-  const again = more => { const f = document.activeElement?.dataset?.k; rankings(more); if (f) main.querySelector(`[data-k="${f}"]`)?.focus(); };
-  main.replaceChildren(el("div", { class: "wrap" },
-    el("div", { class: "top" }, el("h1", {}, french ? D.french[0] : "All players"),
-      el("p", {}, `${D.title}. Indice Bleu scores footballers against others in the same position. Value is the difference in expected goals (xG) per 90 minutes that comes with a player, compared with an average one. The four categories show how many of every 100 peers a player beats.`)),
-    el("div", { class: "filters" },
+  const headline = french ? D.french[1] : "The ten strongest players";
+  const again = more => { const f = document.activeElement?.dataset?.k, y = main.querySelector(".roles")?.scrollLeft; rankings(more); fit(); main.querySelector(".roles").scrollLeft = y; if (f) main.querySelector(`[data-k="${f}"]`)?.focus({ preventScroll: true }); };
+  main.replaceChildren(
+    el("div", { class: "shirt" }, el("div", { class: "wrap home" },
+      el("h1", {}, narrow.matches ? headline : stretch(headline, 62, 84)),
+      el("div", { class: "lead" }, el("p", {}, `${D.title}. The number is value: the difference in expected goals (xG) per 90 minutes that comes with a player, compared with an average one in the same position. ${french ? D.french[2] : ""}`),
+        D.hasNation ? el("div", { class: "who-for", role: "group", "aria-label": "Players shown" }, [[true, D.french[0]], [false, "Everyone"]].map(([on, text]) =>
+          el("button", { type: "button", "data-k": "fr" + on, "aria-pressed": String(on === french), onclick: () => { french = on; again(); } }, text))) : null),
+      pitch())),
+    el("div", { class: "wrap" }, el("section", {},
+      el("h2", {}, "Every position, ranked"), el("p", {}, `The four coloured columns show how many of every 100 others in the position a player beats. Solid blue is 90 or more. Goalkeepers are not scored, and left and right are not told apart.`),
       el("div", { class: "roles", role: "group", "aria-label": "Position" }, Object.keys(ROLES).filter(r => D.pools[r]).map(r =>
         el("button", { type: "button", "data-k": r, "aria-pressed": String(r === role), onclick: () => { role = r; again(); } }, ROLES[r][0]))),
-      D.hasNation ? el("label", {}, el("input", { type: "checkbox", "data-k": "fr", checked: french, onchange: e => { french = e.target.checked; again(); } }), D.french[1]) : null),
-    total ? el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "rank" }, `Rank of ${size}`), el("th", { class: "left" }, "Player"), el("th", { class: "wide" }, "Minutes"), el("th", {}, "Value"),
-        ["Attacking", "Creativity", "Progression", "Defending"].map(c => el("th", { class: "wide" }, c)))),
-      el("tbody", {}, list.map(i => { const p = D.players[i], v = pool[i]; return el("tr", {}, el("td", { class: "num" }, String(v[RANK])),
-        el("td", { class: "left who" }, el("a", { href: "#/player/" + i }, p.name), el("small", {}, p.team)), el("td", { class: "num wide" }, p.minutes.toLocaleString("en-GB")),
-        el("td", { class: "num value" }, signed(v[VALUE])), CAT_KEYS.map((c, n) => el("td", { class: "num wide" }, v[CAT + n] === null ? "–" : String(v[CAT + n])))); })))
-      : el("p", {}, `No ${ROLES[role][0].toLowerCase()} here with ${D.minMinutes}+ minutes. Untick the box to see everyone.`),
-    total > list.length ? el("button", { class: "more", type: "button", onclick: () => rankings(true) }, `Show all ${total}`) : null));
+      total ? el("table", { class: "ranking" }, el("thead", {}, el("tr", {}, el("th", { class: "rank" }, `Of ${size}`), el("th", { class: "left" }, "Player"), el("th", { class: "wide" }, "Minutes"), el("th", {}, "Value"),
+          ["Attacking", "Creativity", "Progression", "Defending"].map(c => el("th", { class: "heat" }, c)))),
+        el("tbody", {}, list.map(i => { const p = D.players[i], v = pool[i]; return el("tr", {}, el("td", { class: "rank display" }, String(v[RANK])),
+          el("td", { class: "left name" }, el("a", { href: "#/player/" + i }, p.name), el("small", {}, p.team)), el("td", { class: "num wide" }, p.minutes.toLocaleString("en-GB")),
+          el("td", { class: "value display" }, big(v[VALUE])), ["Attacking", "Creativity", "Progression", "Defending"].map((c, n) => el("td", { class: "num heat" + (v[CAT + n] >= 90 ? " top" : ""), "data-label": c, style: `--p:${v[CAT + n] ?? 0}` }, score(v[CAT + n])))); })))
+        : el("p", {}, `No ${ROLES[role][0].toLowerCase()} here with ${D.minMinutes}+ minutes. Choose Everyone to see the rest.`),
+      total > list.length ? el("button", { class: "more", type: "button", onclick: () => { rankings(true); fit(); } }, `Show all ${total}`) : null)));
 }
 
 function profile(i) {
-  const p = D.players[i], v = D.pools[p.role].rows[i], size = Object.keys(D.pools[p.role].rows).length, one = ROLES[p.role][1];
+  const p = D.players[i], v = D.pools[p.role].rows[i], size = Object.keys(D.pools[p.role].rows).length, peers = ROLES[p.role][0].toLowerCase();
   document.title = `${p.name}, Indice Bleu`; last = i;
-  const row = (m, raw, pct, cls) => el("div", { class: "stat" + (cls || "") }, define(m), el("span", { class: "num" }, shown(raw, m)), track([pct]), el("span", { class: "num" }, pct === null ? "–" : String(pct)));
+  const bar = pct => el("div", { class: "bar", "aria-hidden": "true" }, pct === null ? null : el("i", { style: `width:${pct}%` }));
+  const row = (m, raw, pct) => el("div", { class: "stat" }, define(m), el("span", { class: "num" }, shown(raw, m)), bar(pct));
   const missing = SCORED.filter(m => !m.measured).map(m => m.label.toLowerCase());
+  const style = STYLE.map((m, k) => m.measured ? row(m, p.raw[SCORED.length + k], p.style[k]) : null).filter(Boolean), cut = Math.ceil(style.length / 2);
   main.replaceChildren(
-    el("div", { class: "field profile" }, el("div", { class: "wrap" }, el("h1", {}, p.name), el("p", {}, `${about(p)}, ${minutes(p)}. ${D.title}.`),
-      el("p", { class: "lead" }, `Value ${signed(v[VALUE])}: ${ordinal(v[RANK])} of ${size} ${ROLES[p.role][0].toLowerCase()}. Each dot is one of them, and the white one is ${p.name}.`),
-      swarm(p.role, [[i, "#fff"]], { peer: "rgba(255,255,255,.42)", page: "var(--field-blue)", text: "#fff" }),
-      finder("Compare with…", j => { if (j !== i) location.hash = `#/compare/${i}/${j}`; }))),
+    el("div", { class: "shirt profile" }, el("div", { class: "wrap" },
+      el("h1", {}, narrow.matches ? lines(p.name, 58, 96) : stretch(p.name, 110, 190)), el("p", { class: "facts" }, `${about(p)}. ${minutes(p)} in ${D.title}.`),
+      el("div", { class: "verdict" }, el("p", { class: "display" }, `${ordinal(v[RANK])} of ${size} ${peers}`), finder("Compare with…", j => { if (j !== i) location.hash = `#/compare/${i}/${j}`; })),
+      scale(p.role, [[i, "#fff"]]))),
     el("div", { class: "wrap" },
-      el("section", {}, el("h2", {}, "What makes the score"), el("p", { class: "intro" }, `The dot and the number beside it show how many of every 100 ${ROLES[p.role][0].toLowerCase()} this beats. The tick marks the middle. Select a stat to see what it means.`),
-        CAT_KEYS.map((c, n) => el("div", { class: "group" }, el("div", { class: "stat head" }, el("h3", {}, CATS[c]), el("span"), track([v[CAT + n]]), el("strong", { class: "num" }, v[CAT + n] === null ? "–" : String(v[CAT + n]))),
-          SCORED.map((m, k) => m.category === c && m.measured ? row(m, p.raw[k], v[PCT + k]) : null)))),
-      el("section", {}, el("h2", {}, "Playing style"), el("p", { class: "intro" }, "Not part of the score: they added nothing to predicting results. They still show how someone plays."),
-        el("div", { class: "group plain" }, STYLE.map((m, k) => m.measured ? row(m, p.raw[SCORED.length + k], p.style[k]) : null))),
+      el("section", {}, el("h2", {}, "What the score is made of"), el("p", {}, `A longer bar beats more ${peers}, and the mark is halfway. The big number says how many of every 100 a player beats. Select a stat to see what it means.`),
+        el("div", { class: "half" }, CAT_KEYS.map((c, n) => el("div", {}, el("div", { class: "cat" }, el("h3", {}, CATS[c]), el("span", { class: "display" }, score(v[CAT + n]))),
+          SCORED.map((m, k) => m.category === c && m.measured ? row(m, p.raw[k], v[PCT + k]) : null))))),
+      el("section", {}, el("h2", {}, "Playing style"), el("p", {}, "These are not in the score, because they added nothing to predicting results. They still show how someone plays."),
+        el("div", { class: "half style" }, el("div", {}, style.slice(0, cut)), el("div", {}, style.slice(cut)))),
       el("section", {}, el("h2", {}, "How sure is this?"), el("dl", { class: "sure" },
-        el("div", {}, el("dt", {}, `Between ${ordinal(p.range[0])} and ${ordinal(p.range[1])}`), el("dd", {}, "The likely rank if the four categories were weighted differently.")),
-        el("div", {}, el("dt", {}, `${ordinal(v[ADJUSTED])} after adjusting for the team`), el("dd", {}, "The rank once the club's share of the ball is taken out. It is harsh on good players at dominant clubs, so the truth lies between the two ranks.")),
-        el("div", {}, el("dt", {}, `${p.reliability[0].toUpperCase() + p.reliability.slice(1)} sample: ${minutes(p)}`), el("dd", {}, "With fewer minutes, numbers are pulled towards the average.")),
-        el("div", {}, el("dt", {}, `${p.coverage}% of the full picture`), el("dd", {}, `Movement without the ball cannot be measured from this data${missing.length ? ", nor can " + missing.join(" or ") : ""}.`))))));
+        el("div", {}, el("dt", { class: "display" }, p.range[0] === p.range[1] ? `${ordinal(p.range[0])} either way` : `Between ${ordinal(p.range[0])} and ${ordinal(p.range[1])}`), el("dd", {}, "The likely rank if the four categories were weighted differently.")),
+        el("div", {}, el("dt", { class: "display" }, `${ordinal(v[ADJUSTED])} after adjusting for the team`), el("dd", {}, "The rank once the club's share of the ball is taken out. It is harsh on good players at dominant clubs, so the truth lies between the two ranks.")),
+        el("div", {}, el("dt", { class: "display" }, `${p.reliability[0].toUpperCase() + p.reliability.slice(1)} sample: ${minutes(p)}`), el("dd", {}, "With fewer minutes, numbers are pulled towards the average.")),
+        el("div", {}, el("dt", { class: "display" }, `${p.coverage}% of the full picture`), el("dd", {}, `Movement without the ball cannot be measured from this data${missing.length ? ", nor can " + missing.join(" or ") : ""}.`))))));
 }
 
 function compare(a, b) {
@@ -320,31 +442,31 @@ function compare(a, b) {
   document.title = `${A.name} and ${B.name}, Indice Bleu`; last = a;
   const gap = Math.abs(two(va[VALUE]) - two(vb[VALUE])), lead = va[VALUE] >= vb[VALUE] ? A : B, noise = pool.noise;
   const verdict = gap < noise ? "Too close to call" : gap < 2 * noise ? `${lead.name}, narrowly` : `${lead.name}, clearly`;
-  const why = gap < noise ? "less than" : gap < 2 * noise ? "a little more than" : "well over";
-  const side = (p, i, v, cls, swap) => el("div", { class: "field " + cls }, el("h1", {}, el("a", { href: "#/player/" + i }, p.name)), el("p", {}, about(p)), el("p", {}, minutes(p)),
-    el("p", { class: "big" }, `Value ${signed(v[VALUE])}`), el("p", {}, `${ordinal(v[RANK])} of ${size}, ${ordinal(v[ADJUSTED])} after adjusting for the team`), finder("Change player…", swap));
-  const row = (label, x, y, px, py, head) => el("div", { class: "stat" + (head ? " head" : "") }, el("span", { class: "num" }, x), el("div", { class: "mid" }, label, track([px, py])), el("span", { class: "num" }, y));
+  const why = gap < noise ? "less than" : gap < 2 * noise ? "a little more than" : "well over", small = narrow.matches;
+  const side = (p, i, v, cls, swap) => el("div", { class: cls }, el("h1", {}, el("a", { href: "#/player/" + i }, lines(p.name, small ? 32 : 58, small ? 44 : 84))), el("p", {}, about(p)), el("p", {}, minutes(p)),
+    el("p", { class: "big display" }, big(v[VALUE])), el("p", {}, `${ordinal(v[RANK])} of ${size}, ${ordinal(v[ADJUSTED])} after adjusting for the team`), finder("Change player", swap));
+  const row = (label, x, y, px, py, head, even) => el("div", { class: "row" + (head ? " head" : "") }, el("span", { class: head ? "display" : "num" + (px > py && !even ? " ahead" : "") }, x), el("div", { class: "mid" }, label), el("span", { class: head ? "display" : "num" + (py > px && !even ? " ahead" : "") }, y),
+    el("div", { class: "bars", "aria-hidden": "true" }, [[px, py], [py, px]].map(([v, w]) => el("div", {}, v === null ? null : el("i", { class: v >= w || even ? "ahead" : null, style: `width:${v}%` })))));
   main.replaceChildren(
-    el("div", { class: "flag" }, side(A, a, va, "blue", j => { if (j !== b) location.hash = `#/compare/${j}/${b}`; }),
-      el("div", { class: "white" }, el("strong", {}, verdict), el("p", {}, `The gap is ${gap.toFixed(2)}, ${why} the score's usual error of ${noise.toFixed(2)}.`)),
+    el("div", { class: "flag" }, side(A, a, va, "shirt", j => { if (j !== b) location.hash = `#/compare/${j}/${b}`; }),
+      el("div", { class: "white" }, el("strong", { class: "display" }, verdict), el("p", {}, `The gap is ${gap.toFixed(2)}, ${why} the score's usual error of ${noise.toFixed(2)}.`)),
       side(B, b, vb, "red", j => { if (j !== a) location.hash = `#/compare/${a}/${j}`; })),
-    el("div", { class: "wrap versus" },
-      el("section", {}, el("h2", {}, `Among ${size} ${poolName(key)}`), key.includes("|") ? el("p", { class: "intro" }, "They play different positions, so both are measured against one group of both positions. Numbers can differ slightly from their own profiles.") : null,
-        el("div", { class: "key" }, el("span", { style: "--dot:var(--blue)" }, A.name), el("span", { style: "--dot:var(--red)" }, B.name)),
-        swarm(key, [[a, "var(--blue)"], [b, "var(--red)"]], { peer: "var(--peer)", page: "var(--page)", text: "var(--quiet)" })),
-      el("section", {}, el("h2", {}, "Stat by stat"), el("p", { class: "intro" }, "Further right beats more peers. Category numbers count how many of every 100 peers a player beats. Select a stat to see what it means."),
-        CAT_KEYS.map((c, n) => el("div", { class: "group" }, row(el("h3", {}, CATS[c]), String(va[CAT + n] ?? "–"), String(vb[CAT + n] ?? "–"), va[CAT + n], vb[CAT + n], true),
+    el("div", { class: "wrap" },
+      el("section", {}, el("h2", {}, `Among ${size} ${poolName(key)}`), key.includes("|") ? el("p", {}, "They play different positions, so both are measured against one group of both positions. Numbers can differ from their own profiles.") : null,
+        el("div", { class: "key" }, el("span", { style: "--dot:var(--first)" }, A.name), el("span", { style: "--dot:var(--second)" }, B.name)),
+        scale(key, [[a, "var(--first)"], [b, "var(--second)"]], true)),
+      el("section", {}, el("h2", {}, "Stat by stat"), el("p", {}, "A longer bar beats more of the group, and the stronger side is solid. Big numbers say how many of every 100 a player beats. Select a stat to see what it means."),
+        CAT_KEYS.map((c, n) => el("div", { class: "duel" }, row(el("h3", {}, CATS[c]), score(va[CAT + n]), score(vb[CAT + n]), va[CAT + n], vb[CAT + n], true),
           SCORED.map((m, k) => m.category === c && m.measured ? row(define(m), shown(A.raw[k], m), shown(B.raw[k], m), va[PCT + k], vb[PCT + k]) : null)))),
-      el("section", {}, el("h2", {}, "Playing style"), el("p", { class: "intro" }, "Not part of the score. " + (A.role === B.role ? "" : "Here each dot compares a player with their own position.")),
-        el("div", { class: "group" }, STYLE.map((m, k) => m.measured ? row(define(m), shown(A.raw[SCORED.length + k], m), shown(B.raw[SCORED.length + k], m), A.style[k], B.style[k]) : null)))));
+      el("section", {}, el("h2", {}, "Playing style"), el("p", {}, "These are not in the score. " + (A.role === B.role ? "" : "Here each bar compares a player with their own position, so the two sides do not share one scale.")),
+        el("div", { class: "duel" }, STYLE.map((m, k) => m.measured ? row(define(m), shown(A.raw[SCORED.length + k], m), shown(B.raw[SCORED.length + k], m), A.style[k], B.style[k], false, A.role !== B.role) : null)))));
 }
 
 function how() {
   document.title = "How it works, Indice Bleu";
   const cells = (tag, xs) => xs.map((x, n) => el(tag, { class: n ? "num" : "left" }, x));
   const missing = SCORED.filter(m => !m.measured);
-  main.replaceChildren(el("div", { class: "wrap how" },
-    el("section", {}, el("h1", {}, "How the score works"), el("p", {}, "Expected goals (xG) rate how good a chance is, from 0 to 1. Value is the xG difference per 90 minutes that comes with a player, compared with an average player in the same position. A winger on +0.20 goes with a team doing about 0.20 xG better per match. It is a link, not proof that the player caused it.")),
+  main.replaceChildren(el("div", { class: "shirt" }, el("div", { class: "wrap how top" }, el("h1", {}, "How the score works"), el("p", {}, "Expected goals (xG) rate how good a chance is, from 0 to 1. Value is the xG difference per 90 minutes that comes with a player, compared with an average player in the same position. A winger on +0.20 goes with a team doing about 0.20 xG better per match. It is a link, not proof that the player caused it."))), el("div", { class: "wrap how" },
     el("section", {}, el("h2", {}, "From match data to value"), el("ol", {},
       el("li", {}, "Add up what the player did and divide by minutes played."),
       el("li", {}, "Pull small samples towards the average, more for stats that swing a lot."),
@@ -382,13 +504,15 @@ function route() {
   else if (page === "how") { current = "how"; how(); }
   else rankings();
   document.querySelectorAll("nav a").forEach(n => n.dataset.page === current && page !== "player" ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  fit();
   window.scrollTo(0, 0);
 }
 document.getElementById("search").append(finder("Find a player…", i => { location.hash = "#/player/" + i; }));
 document.getElementById("foot").append(...(D.private ? [el("strong", {}, "For your own use only. "), "This data may not be republished, so do not share this file or put it online. "] : []), "Data: " + D.source + " ", ...D.links.flatMap(([text, href]) => [el("a", { href }, text), " "]));
 addEventListener("hashchange", () => { route(); main.focus({ preventScroll: true }); });
-let small = innerWidth < 740;
-addEventListener("resize", () => { if (small !== innerWidth < 740) { small = !small; route(); } });
+let small = narrow.matches;
+addEventListener("resize", () => { if (small !== narrow.matches) { small = !small; route(); } else fit(); });
+document.fonts.ready.then(fit);
 route();
 </script>
 </body>

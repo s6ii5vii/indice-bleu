@@ -8,6 +8,7 @@ nothing about football.
 
 from __future__ import annotations
 
+import base64
 import html
 import json
 from importlib import resources
@@ -108,14 +109,18 @@ def page_data(agg: pd.DataFrame, method: Methodology, draws: int = 100, **about)
             "range": [_num(ranks.at[i, "rank_p05"]), _num(ranks.at[i, "rank_p95"])],
             "raw": [_num(raw.at[i, m], 4) for m in [*scored, *STYLE]], "style": [_num(style_pct.at[i, m]) for m in STYLE]}
     return {
-        "french": ["French players", "French players only"], **about, "links": [*about.get("links", []), CODE], "minMinutes": _num(method.min_minutes_peer), "methodology": f"{method.version}+{method.fingerprint}",
+        "french": ["French", "The ten strongest French players", ""], **about, "links": [*about.get("links", []), CODE], "minMinutes": _num(method.min_minutes_peer), "methodology": f"{method.version}+{method.fingerprint}",
         "hasNation": len(nation) > 0, "players": players, "pools": pools,
         "metrics": [{"id": m, "label": PLAIN[m][0], "text": PLAIN[m][1], "category": METRICS[m].category, "scored": m in scored,
                      "share": METRICS[m].denominator != "p90", "measured": m in measured} for m in [*scored, *STYLE]]}
 
 
 def write_page(data: dict, path: Path) -> Path:
-    template = resources.files("indice_bleu").joinpath("page.html").read_text(encoding="utf-8")
+    package = resources.files("indice_bleu")
+    template = package.joinpath("page.html").read_text(encoding="utf-8")
+    for font in ("display", "text"):
+        encoded = base64.b64encode(package.joinpath(f"page-{font}.woff2").read_bytes()).decode()
+        template = template.replace(f"__{font.upper()}__", encoded)
     # "<" is escaped so that no player name can ever close the script element.
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     path.parent.mkdir(parents=True, exist_ok=True)

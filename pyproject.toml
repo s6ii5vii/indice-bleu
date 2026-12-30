@@ -22,7 +22,7 @@ indice-bleu = "indice_bleu.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-indice_bleu = ["methodology/*.json", "page.html"]
+indice_bleu = ["methodology/*.json", "page.html", "page-*.woff2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

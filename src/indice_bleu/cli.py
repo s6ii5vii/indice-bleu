@@ -152,7 +152,7 @@ def main(argv=None):
                          "source": "Wyscout events, published by Pappalardo et al. (2019), Scientific Data 6:236. Positions: Transfermarkt.",
                          "note": "The data has no xG, so it comes from our own small model. Positions are the current ones, so a few players are ranked where they play now.",
                          "links": [["Read the paper", "https://doi.org/10.1038/s41597-019-0247-7"]],
-                         "french": ["Born in France", "Only players born in France or playing for France"]}
+                         "french": ["Born in France", "The ten strongest players born in France", "Players born elsewhere who play for France are included."]}
         try:
             data = page_data(agg, method, **about)
         except ValueError as problem:
