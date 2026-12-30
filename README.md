@@ -48,7 +48,8 @@ indice-bleu profile 55 282 "Lamine Yamal"
 indice-bleu evaluate 55 282 --role W
 indice-bleu compare Barcola Olise Cherki # full 2024/25 league season
 indice-bleu build wyscout France         # Ligue 1 2017/18: Mbappé, Neymar, Thauvin
-indice-bleu pages --open                 # everything above, in the browser
+indice-bleu pages --open                 # the 2024/25 season in the browser
+indice-bleu pages wyscout France --open  # the Ligue 1 season built above
 ```
 
 Raw downloads go to `data/raw/` (with `provenance.jsonl`). Derived outputs

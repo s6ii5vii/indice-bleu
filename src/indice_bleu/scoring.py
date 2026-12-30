@@ -141,7 +141,8 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
             pden = den.iloc[pool_idx].sum()
             pr = num.iloc[pool_idx].sum() / pden if pden > 0 else np.nan
             prior.iloc[idx] = pr
-            s = (num.iloc[idx].values + pr * k) / (den.iloc[idx].values + k)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                s = (num.iloc[idx].values + pr * k) / (den.iloc[idx].values + k)
             s = np.where(den.iloc[idx].values + k > 0, s, np.nan)
             shrunk[idx] = s
             pool_vals = shrunk[pool_idx]

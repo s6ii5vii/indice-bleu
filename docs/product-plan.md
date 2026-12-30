@@ -99,8 +99,8 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
 5. **Player pages** (done): `indice-bleu pages` writes rankings, profiles,
    two-player comparisons and a methodology page as one HTML file. An API and
    a server would add upkeep without showing anything more.
-6. **Case study 1 (Barcola)** (done): [the result](barcola.md), including where
-   the evidence is inconclusive.
+6. **Three case studies** (done): [Barcola](barcola.md), [Olise](olise.md) and
+   [Cherki](cherki.md), including where the evidence is inconclusive.
 
 Explicitly **out of MVP**: computer vision, tracking-derived features,
 underutilisation claims, video clips, "best winger in the world" rankings.

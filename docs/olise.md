@@ -5,8 +5,8 @@ corners and free kicks, Bayern's dominance and the opponents are allowed for?
 
 **Answer: yes in the league, not yet shown in Europe.** He is 4th of 189 wingers in
 2024/25 and stays in the top 10 % without set pieces and after adjusting for
-Bayern. He was already an elite creator of shots at Crystal Palace. But in the Champions League he creates a
-third less, a bigger drop than other forwards have.
+Bayern. He was already an elite creator of shots at Crystal Palace. But in the
+Champions League he creates a third less, a bigger drop than other forwards have.
 
 The pass mark was fixed before the analysis (commit `2ac6428`): top 10 %, so 19th or
 better, in tests 1 to 3. Tests 4 and 5 ask whether it is a lasting level. The

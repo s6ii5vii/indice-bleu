@@ -72,7 +72,8 @@ minutes in the top five leagues.
 * **The creating moved with him.** A new league, a new club and a stronger team, and
   he is still among the ten best.
 * **He defends more at City.** From the bottom 6 % to above average, in a side that has
-  most of the ball. If it lasts, his one weak side is gone. It is half a season.
+  most of the ball. But it is half a season, and this number swings: he was average in
+  2023/24 too, before falling back.
 * **He is not a fixed starter yet.** 12 starts in 20 league matches.
 
 ## The three together

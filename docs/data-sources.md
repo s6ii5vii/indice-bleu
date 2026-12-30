@@ -57,7 +57,7 @@
 | [Wyscout / Pappalardo](https://figshare.com/collections/Soccer_match_event_dataset/4415000) | 2017/18 top-five leagues, World Cup 2018, Euro 2016 events | `indice-bleu build wyscout France` | Used once, to judge v0.4. No pressures, carries or xG. Published as open data, but the download record names no licence: cite the [paper](https://doi.org/10.1038/s41597-019-0247-7). |
 | [PFF FC World Cup 2022](https://www.blog.fc.pff.com/blog/pff-fc-release-2022-world-cup-data) | tracking + events, all 64 matches | free, request form | Only free route to off-ball data on French stars. |
 | [SkillCorner open data](https://github.com/SkillCorner/opendata) | tracking + labelled off-ball runs, 20 A-League matches | MIT | For prototyping run metrics. |
-| [Football data lake](https://huggingface.co/datasets/eatpizzanot/soccer-dataset) | match-by-match box statistics, 2015 to Feb 2026 | labelled CC BY 4.0 | From API-Football; private use. Used for the [Barcola case study](barcola.md). Its xG is a rough formula: do not use it. |
+| [Football data lake](https://huggingface.co/datasets/eatpizzanot/soccer-dataset) | match-by-match box statistics, 2015 to Feb 2026 | labelled CC BY 4.0 | From API-Football; private use. Used for the three [case studies](cherki.md#the-three-together). Its xG is a rough formula: do not use it. |
 
 **Not acceptable:** scraping statistics websites ourselves, republishing
 copied data, or ripping broadcast video.
