@@ -261,22 +261,25 @@ the other half?** (correlation)
 
 | 2017/18, unseen | Ligue 1 | Premier League | Bundesliga | Serie A | La Liga | Mean |
 |---|---|---|---|---|---|---|
-| v0.2 | 0.38 | 0.39 | 0.40 | 0.43 | 0.33 | 0.386 |
-| v0.3 | 0.42 | **0.42** | 0.40 | 0.45 | 0.38 | 0.412 |
-| **v0.4** | **0.45** | 0.41 | 0.41 | **0.46** | 0.36 | **0.418** |
-| npxG + xA per 90 alone | 0.44 | 0.36 | **0.42** | 0.46 | **0.40** | 0.417 |
+| v0.2 | 0.39 | 0.41 | 0.39 | 0.44 | 0.32 | 0.389 |
+| v0.3 | 0.43 | 0.42 | 0.40 | 0.45 | 0.38 | 0.416 |
+| **v0.4** | **0.44** | **0.43** | 0.41 | 0.47 | 0.35 | 0.420 |
+| npxG + xA per 90 alone | **0.44** | 0.40 | **0.42** | **0.49** | **0.39** | **0.427** |
 
 | v0.4 minus | npxG difference (90 % interval) | Goal difference (90 % interval) |
 |---|---|---|
-| v0.2 | **+0.033 (+0.020 to +0.046)** | **+0.032 (+0.019 to +0.045)** |
-| v0.3 | +0.006 (−0.006 to +0.018) | +0.013 (+0.002 to +0.025) |
-| npxG + xA alone | +0.001 (−0.019 to +0.024) | +0.011 (−0.009 to +0.032) |
+| v0.2 | **+0.030 (+0.017 to +0.043)** | **+0.031 (+0.018 to +0.044)** |
+| v0.3 | +0.004 (−0.008 to +0.016) | +0.012 (0.000 to +0.023) |
+| npxG + xA alone | −0.007 (−0.027 to +0.014) | +0.004 (−0.016 to +0.025) |
 
 * **Passed:** better than v0.2 in all five leagues.
 * **Level with plain npxG + xA**, where v0.2 trailed it. The score now explains
   *how* a player contributes without predicting worse than the simple number.
-* **Repeats at least as well as v0.2:** headline reliability 0.73–0.83 against
-  0.66–0.79 here, and about the same in 2015/16 (0.76–0.84 against 0.75–0.82).
+* **Repeats at least as well as v0.2:** headline reliability 0.72–0.84 against
+  0.65–0.80 here, and about the same in 2015/16 (0.76–0.84 against 0.75–0.82).
+* **Corrected once.** These numbers were redone, with the score unchanged, after a
+  fix to player positions. Four of 1,664 regulars had been given a namesake's
+  position, and 48 had none. The gain over v0.2 was +0.033 before the fix.
 * **What helped:** keeping the size of differences, and scoring fewer metrics.
   Learned weights did not: each league wants different ones, and equal weights
   did as well or better in leagues left out.

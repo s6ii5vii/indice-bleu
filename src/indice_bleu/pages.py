@@ -8,6 +8,7 @@ nothing about football.
 
 from __future__ import annotations
 
+import html
 import json
 from importlib import resources
 from itertools import combinations
@@ -25,6 +26,8 @@ CATEGORIES = [c for c in SCORED_CATEGORIES if c != "off_ball"]
 
 # Mean split-half reliability of the v0.4 headline over nine league seasons (docs/methodology.md).
 SCORE_RELIABILITY = 0.78
+
+CODE = ["How it was made", "https://github.com/s6ii5vii/indice-bleu"]
 
 # Shown on a profile to describe a style; not part of the score.
 STYLE = ["team_xg_involvement", "np_shots_p90", "np_goals_minus_xg_p90", "key_passes_p90", "passes_into_box_p90", "dribbles_won_p90",
@@ -77,7 +80,7 @@ def _pool(agg: pd.DataFrame, method: Methodology, role: str, metric_ids: list[st
 
 
 def page_data(agg: pd.DataFrame, method: Methodology, draws: int = 100, **about) -> dict:
-    """Everything the page shows. ``about`` (title, source, private) is passed through."""
+    """Everything the page shows. ``about`` (title, source, note, links, private) is passed through."""
     if not (agg["primary_role"].isin(OUTFIELD) & agg["minutes"].ge(method.min_minutes_peer)).any():
         raise ValueError(f"no outfield player has {method.min_minutes_peer:.0f}+ minutes; try a lower --min-minutes")
     known = agg[agg["primary_role"].isin(["GK", *OUTFIELD])].reset_index(drop=True)
@@ -105,7 +108,7 @@ def page_data(agg: pd.DataFrame, method: Methodology, draws: int = 100, **about)
             "range": [_num(ranks.at[i, "rank_p05"]), _num(ranks.at[i, "rank_p95"])],
             "raw": [_num(raw.at[i, m], 4) for m in [*scored, *STYLE]], "style": [_num(style_pct.at[i, m]) for m in STYLE]}
     return {
-        "french": ["French players", "French players only"], **about, "minMinutes": _num(method.min_minutes_peer), "methodology": f"{method.version}+{method.fingerprint}",
+        "french": ["French players", "French players only"], **about, "links": [*about.get("links", []), CODE], "minMinutes": _num(method.min_minutes_peer), "methodology": f"{method.version}+{method.fingerprint}",
         "hasNation": len(nation) > 0, "players": players, "pools": pools,
         "metrics": [{"id": m, "label": PLAIN[m][0], "text": PLAIN[m][1], "category": METRICS[m].category, "scored": m in scored,
                      "share": METRICS[m].denominator != "p90", "measured": m in measured} for m in [*scored, *STYLE]]}
@@ -116,5 +119,7 @@ def write_page(data: dict, path: Path) -> Path:
     # "<" is escaped so that no player name can ever close the script element.
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(template.replace("__DATA__", text), encoding="utf-8")
+    title = html.escape(data["title"])
+    summary = f"{len(data['players'])} footballers scored against others in the same position, with the reasons behind every score."
+    path.write_text(template.replace("__TITLE__", title).replace("__SUMMARY__", summary).replace("__DATA__", text), encoding="utf-8")
     return path

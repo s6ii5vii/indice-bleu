@@ -10,7 +10,8 @@ Differences that remain, so never mix the two providers in one peer pool:
 * No xG: ``shot_xg`` is a small model fitted on StatsBomb shots (``XG``).
 * Receptions, recoveries and shot assists are inferred from who plays the ball
   next (Wyscout's own "key pass" tag covers well under half of shot assists).
-* One role per player and season, from Transfermarkt.
+* One role per player, from Transfermarkt. It is the main position today, which
+  for some players is not where they played in 2017/18.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import pandas as pd
 
 from .events import add_derived_flags
 from .ingest import data_root, download, file_sha256
-from .league import FILES, SEASON, match_roles
+from .league import FILES, ROLES, SEASON, match_roles, name_key
 from .metrics import player_match_counts
 from .minutes import team_minutes_check
 
@@ -155,6 +156,30 @@ def match_spells(match: dict, events: pd.DataFrame, players: pd.DataFrame, teams
     return pd.DataFrame(rows)
 
 
+def add_positions(players: pd.DataFrame, tm: pd.DataFrame) -> pd.DataFrame:
+    """Role and familiar name per player (Player, Known, Birthday, Born) from Transfermarkt.
+
+    Same birthday and the most name parts in common; a tie is no match. Birth
+    year and name alone once turned Lyon's right-back Rafael into a striker, so
+    ``match_roles`` only fills in where no birthday fits.
+    """
+    def parts(name):
+        return {w for w in name_key(name).split() if len(w) > 2}  # not "da", "el"
+
+    born_on: dict[str, list[tuple[set, str, str]]] = {}
+    for name, day, position in zip(tm["name"], tm["date_of_birth"].astype(str).str[:10], tm["sub_position"]):
+        born_on.setdefault(day, []).append((parts(name), name, ROLES.get(position)))
+
+    def find(row):
+        mine = parts(f"{row.Player} {row.Known}")
+        found = sorted(((len(mine & p), name, role) for p, name, role in born_on.get(row.Birthday, []) if mine & p), key=lambda f: -f[0])
+        return found[0][1:] if found and (len(found) == 1 or found[0][0] > found[1][0]) else (row.Player, None)
+
+    found = pd.DataFrame([find(r) for r in players.itertuples()], index=players.index, columns=["Player", "role"])
+    backup = match_roles(players, tm).fillna(match_roles(players.assign(Player=players["Known"]), tm))
+    return players.assign(Player=found["Player"], role=found["role"].fillna(backup))
+
+
 def load_league(country: str) -> tuple[list[tuple[dict, list[dict]]], pd.DataFrame, dict[int, str], list[Path]]:
     """(match, raw events) pairs, players with roles, team names and the files used."""
     folder = data_root() / "raw" / "wyscout"
@@ -175,12 +200,12 @@ def load_league(country: str) -> tuple[list[tuple[dict, list[dict]]], pd.DataFra
 
     raw = json.loads((folder / "players.json").read_text())
     players = pd.DataFrame({"Player": [text(f"{p['firstName']} {p['lastName']}").strip() for p in raw],
+                            "Known": [text(p["shortName"]) for p in raw],  # "Neymar", "Dante"
+                            "Birthday": [p["birthDate"] for p in raw],
                             "Born": [int(p["birthDate"][:4]) if p["birthDate"] else np.nan for p in raw]},
                            index=[p["wyId"] for p in raw])
-    roles = pd.read_csv(tm)
-    known_as = players.assign(Player=[text(p["shortName"]) for p in raw])  # "Neymar", "Dante"
-    players["role"] = (match_roles(players, roles).fillna(match_roles(known_as, roles))
-                       .where([p["role"]["code2"] != "GK" for p in raw], "GK"))
+    players = add_positions(players, pd.read_csv(tm))
+    players["role"] = players["role"].where([p["role"]["code2"] != "GK" for p in raw], "GK")
     teams = {t["wyId"]: text(t["name"]) for t in json.loads((folder / "teams.json").read_text())}
     by_match: dict[int, list[dict]] = {}
     for e in read("events.zip", "events"):

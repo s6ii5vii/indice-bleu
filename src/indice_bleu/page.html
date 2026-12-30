@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Indice Bleu</title>
+<title>Indice Bleu: __TITLE__</title>
+<meta name="description" content="__SUMMARY__">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Indice Bleu: __TITLE__">
+<meta property="og:description" content="__SUMMARY__">
 <style>
 :root {
   color-scheme: light dark;
@@ -24,6 +28,7 @@ a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px;
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .field :focus-visible { outline-color: #fff; }
+main:focus-visible { outline: none; }
 .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
 .num { font-variant-numeric: tabular-nums; }
 .quiet { color: var(--quiet); }
@@ -144,6 +149,7 @@ details p { color: var(--quiet); font-size: .9rem; margin-top: .2rem; }
 footer { margin-top: 3.5rem; border-top: 1px solid var(--line); color: var(--quiet); font-size: .9rem; }
 footer .wrap { padding-block: 1.25rem 2rem; }
 footer strong { color: var(--ink); }
+footer a { margin-right: .5rem; }
 
 @media (max-width: 46rem) {
   .wrap { padding: 0 1rem; }
@@ -272,7 +278,7 @@ function rankings(all) {
   const again = more => { const f = document.activeElement?.dataset?.k; rankings(more); if (f) main.querySelector(`[data-k="${f}"]`)?.focus(); };
   main.replaceChildren(el("div", { class: "wrap" },
     el("div", { class: "top" }, el("h1", {}, french ? D.french[0] : "All players"),
-      el("p", {}, `${D.title}. Value is the xG difference per 90 minutes that comes with a player, compared with an average one in the same position. The four categories show how many of every 100 peers a player beats.`)),
+      el("p", {}, `${D.title}. Indice Bleu scores footballers against others in the same position. Value is the difference in expected goals (xG) per 90 minutes that comes with a player, compared with an average one. The four categories show how many of every 100 peers a player beats.`)),
     el("div", { class: "filters" },
       el("div", { class: "roles", role: "group", "aria-label": "Position" }, Object.keys(ROLES).filter(r => D.pools[r]).map(r =>
         el("button", { type: "button", "data-k": r, "aria-pressed": String(r === role), onclick: () => { role = r; again(); } }, ROLES[r][0]))),
@@ -338,7 +344,7 @@ function how() {
   const cells = (tag, xs) => xs.map((x, n) => el(tag, { class: n ? "num" : "left" }, x));
   const missing = SCORED.filter(m => !m.measured);
   main.replaceChildren(el("div", { class: "wrap how" },
-    el("section", {}, el("h1", {}, "How the score works"), el("p", {}, "Value is the xG difference per 90 minutes that comes with a player, compared with an average player in the same position. A winger on +0.20 goes with a team doing about 0.20 xG better per match. It is a link, not proof that the player caused it.")),
+    el("section", {}, el("h1", {}, "How the score works"), el("p", {}, "Expected goals (xG) rate how good a chance is, from 0 to 1. Value is the xG difference per 90 minutes that comes with a player, compared with an average player in the same position. A winger on +0.20 goes with a team doing about 0.20 xG better per match. It is a link, not proof that the player caused it.")),
     el("section", {}, el("h2", {}, "From match data to value"), el("ol", {},
       el("li", {}, "Add up what the player did and divide by minutes played."),
       el("li", {}, "Pull small samples towards the average, more for stats that swing a lot."),
@@ -347,15 +353,15 @@ function how() {
     el("section", {}, el("h2", {}, "What counts"), el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, SCORED.map(m => el("tr", {}, el("td", { class: "left who" }, m.label, el("small", {}, CATS[m.category])), el("td", { class: "left" }, m.text + (m.measured ? "" : " Not in this data.")))))))),
     el("section", {}, el("h2", {}, "Does it work?"), el("p", {}, "Players were rated on half of a season's matches. The ratings then had to predict the xG difference in the other half. These five 2017/18 leagues were not used to build the score. 0 is useless, 1 is perfect."),
       el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, cells("th", ["", "Ligue 1", "Premier League", "Bundesliga", "Serie A", "La Liga", "Average"]))), el("tbody", {},
-        el("tr", {}, cells("td", ["This score (v0.4)", "0.45", "0.41", "0.41", "0.46", "0.36", "0.42"])), el("tr", {}, cells("td", ["Previous score (v0.2)", "0.38", "0.39", "0.40", "0.43", "0.33", "0.39"])), el("tr", {}, cells("td", ["Plain xG + expected assists", "0.44", "0.36", "0.42", "0.46", "0.40", "0.42"]))))),
-      el("p", {}, "It beats the previous score in all five and is level with plain xG plus expected assists. What it adds is the why behind the number.")),
+        el("tr", {}, cells("td", ["This score (v0.4)", "0.44", "0.43", "0.41", "0.47", "0.35", "0.42"])), el("tr", {}, cells("td", ["Previous score (v0.2)", "0.39", "0.41", "0.39", "0.44", "0.32", "0.39"])), el("tr", {}, cells("td", ["Plain xG + expected assists", "0.44", "0.40", "0.42", "0.49", "0.39", "0.43"]))))),
+      el("p", {}, "It beats the previous score in all five and is about level with plain xG plus expected assists. What it adds is the why behind the number.")),
     el("section", {}, el("h2", {}, "What it cannot tell you"), el("ul", {},
       el("li", {}, "Movement without the ball is not measured."),
       missing.length ? el("li", {}, "This data also lacks " + missing.map(m => m.label.toLowerCase()).join(" and ") + ".") : null,
       el("li", {}, "Good teams lift their players' numbers. Look at the team-adjusted rank when clubs differ a lot."),
       el("li", {}, "League strength and the quality of opponents are not taken into account."),
       el("li", {}, "Goalkeepers are not scored."))),
-    el("section", {}, el("h2", {}, "This page"), el("p", {}, `${ids.length} players with at least ${D.minMinutes} minutes. Data: ${D.source} Methodology ${D.methodology}.`))));
+    el("section", {}, el("h2", {}, "This page"), el("p", {}, `${ids.length} players with at least ${D.minMinutes} minutes. Data: ${D.source} ${D.note || ""} Methodology ${D.methodology}.`))));
 }
 
 function route() {
@@ -379,7 +385,7 @@ function route() {
   window.scrollTo(0, 0);
 }
 document.getElementById("search").append(finder("Find a player…", i => { location.hash = "#/player/" + i; }));
-document.getElementById("foot").append(...(D.private ? [el("strong", {}, "For your own use only. "), "This data may not be republished, so do not share this file or put it online. "] : []), "Data: " + D.source);
+document.getElementById("foot").append(...(D.private ? [el("strong", {}, "For your own use only. "), "This data may not be republished, so do not share this file or put it online. "] : []), "Data: " + D.source + " ", ...D.links.flatMap(([text, href]) => [el("a", { href }, text), " "]));
 addEventListener("hashchange", () => { route(); main.focus({ preventScroll: true }); });
 let small = innerWidth < 740;
 addEventListener("resize", () => { if (small !== innerWidth < 740) { small = !small; route(); } });

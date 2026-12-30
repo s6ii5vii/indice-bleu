@@ -36,4 +36,5 @@ def test_page_is_one_file_that_no_player_name_can_break(tmp_path):
     html = write_page(data, tmp_path / "pages" / "test.html").read_text(encoding="utf-8")
     embedded = re.search(r'id="data">(.*?)</script>', html, re.S)[1]
     assert json.loads(embedded)["players"]["0"]["name"] == "Zoé </script><b>"
-    assert "__DATA__" not in html and not re.search(r"(src|href)=[\"']?(https?:)?//", html)
+    assert "Indice Bleu: Test</title>" in html and not re.search(r"__[A-Z]+__", html)
+    assert not re.search(r"(src|href)=[\"']?(https?:)?//", html)  # links to sources are fine, loading anything is not

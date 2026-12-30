@@ -144,11 +144,14 @@ def main(argv=None):
             if args.competition_id != "wyscout":
                 title = next(f"{c['competition_name']}, {c['season_name']}" for c in StatsBombOpenData().competitions()
                              if (c["competition_id"], c["season_id"]) == (args.competition_id, args.season_id))
-                about = {"title": title, "private": False, "source": "StatsBomb Open Data (Hudl)."}
+                about = {"title": title, "private": False, "source": "StatsBomb Open Data (Hudl).",
+                         "links": [["StatsBomb Open Data", "https://github.com/statsbomb/open-data"]]}
             else:
                 agg["nation"] = agg["player_id"].map(nations())
                 about = {"title": f"{WYSCOUT_TITLES[args.season_id]}, 2017/18", "private": False,
                          "source": "Wyscout events, published by Pappalardo et al. (2019), Scientific Data 6:236. Positions: Transfermarkt.",
+                         "note": "The data has no xG, so it comes from our own small model. Positions are the current ones, so a few players are ranked where they play now.",
+                         "links": [["Read the paper", "https://doi.org/10.1038/s41597-019-0247-7"]],
                          "french": ["Born in France", "Only players born in France or playing for France"]}
         try:
             data = page_data(agg, method, **about)

@@ -10,7 +10,7 @@ from indice_bleu.events import flatten_events
 from indice_bleu.metrics import COUNT_COLUMNS, aggregate, player_match_counts
 from indice_bleu.minutes import player_spells
 from indice_bleu.pipeline import build, load_counts
-from indice_bleu.wyscout import match_events, match_spells
+from indice_bleu.wyscout import add_positions, match_events, match_spells
 
 
 def _raw_match():
@@ -100,3 +100,15 @@ def test_counts_a_provider_never_records_stay_missing():
                            "team": "T", "role_group": "W", "minutes": 90.0, "match_id": [1, 2], "started": True})
     agg = aggregate(counts)
     assert np.isnan(agg.loc[0, "pressures"]) and agg.loc[0, "np_xg"] == 2
+
+
+def test_wyscout_positions_come_from_the_player_born_that_day_not_a_namesake():
+    tm = pd.DataFrame({"name": ["Rafael", "Rafael da Silva", "Kylian Mbappé", "Jonny Evans"],
+                       "date_of_birth": ["1990-07-09 00:00:00", "1990-10-08 00:00:00", "1998-12-20 00:00:00", "1988-01-03 00:00:00"],
+                       "sub_position": ["Right-Back", "Centre-Forward", "Centre-Forward", "Centre-Back"]})
+    players = pd.DataFrame({"Player": ["Rafael Pereira da Silva", "Kylian Mbappé Lottin", "Jonny Evans", "Someone Else"],
+                            "Known": ["Rafael", "K. Mbappé", "J. Evans", "S. Else"],
+                            "Birthday": ["1990-07-09", "1998-12-20", "1988-01-02", "1998-12-20"]})
+    out = add_positions(players.assign(Born=players["Birthday"].str[:4].astype(int)), tm)
+    assert out["role"].fillna("-").tolist() == ["FB", "ST", "CB", "-"]  # Evans: a day apart, found by name and year
+    assert out["Player"].tolist() == ["Rafael", "Kylian Mbappé", "Jonny Evans", "Someone Else"]
