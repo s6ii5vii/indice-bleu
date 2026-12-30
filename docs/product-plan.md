@@ -168,8 +168,27 @@ France is World Cup 2022, and he was not in that squad.
 
 [One of the best wingers in the league, not yet shown in Europe](olise.md).
 
-## Later case study: Cherki
+## Case study 3: Rayan Cherki
 
-**Cherki.** Uses the **AM** peer group (different weights and
-benchmarks). If he splits time between AM and wide roles, the profile is
-reported per role rather than blended.
+**Question:** is Cherki one of the best attacking midfielders in the top five
+leagues, and does it hold when the role, the opponents and the club change?
+
+**Pass mark, set before the analysis.** One of the best = top 10 % of the 87
+attacking midfielders of 2024/25 (9th or better) on value, in every one of these:
+
+1. **As scored**, under other category weights and with any one metric dropped.
+2. **Without set pieces**, taken out for every player.
+3. **With defending counted double**, since it is his weak side.
+4. **In the other role:** top 10 % (19th or better) when judged as a winger.
+
+Two more tests decide whether it is a lasting level or one good season. Peers
+are attacking midfielders and wingers; output is passes to a shot plus shots.
+
+5. **Opponents:** his output falls no more than his peers' against the stronger
+   half of the league and in European competition.
+6. **Seasons and clubs:** top quarter for creating shots at Lyon before 2024/25,
+   and again at Manchester City in 2025/26.
+
+Known beforehand from the comparison: 1st as scored, 1st team-adjusted, 27 out
+of 100 for defending, and 17 % of his shot-creating passes were dead balls.
+Tests 2 to 6 were not.
