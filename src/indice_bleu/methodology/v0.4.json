@@ -1,0 +1,24 @@
+{
+  "version": "0.4.0",
+  "description": "Keeps the size of differences, weights the four measured categories equally and scores only metrics that help predict results in leagues left out (Ligue 1, Premier League, La Liga, Serie A 2015/16). Off-ball is a reserved 15% share, unmeasured.",
+  "scale": "size",
+  "min_minutes_peer": 450,
+  "reliability_k_minutes": 460,
+  "category_weights": {"attacking": 0.0256, "creativity": 0.0256, "progression": 0.0256, "defending": 0.0256, "off_ball": 0.0181},
+  "metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "pass_value_p90",
+    "carry_value_p90", "pressured_pass_completion", "turnover_rate",
+    "recoveries_padj_p90", "tackles_interceptions_padj_p90"
+  ],
+  "season_total_metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "prog_passes_p90",
+    "prog_carries_p90", "pressured_pass_completion", "turnover_rate",
+    "recoveries_padj_p90", "tackles_interceptions_padj_p90"
+  ],
+  "prior_strength": {
+    "np_xg_p90": 690, "box_receipts_p90": 610, "xa_p90": 1000,
+    "pass_value_p90": 540, "prog_passes_p90": 330, "carry_value_p90": 230,
+    "pressured_pass_completion": 81, "turnover_rate": 360, "recoveries_padj_p90": 560,
+    "tackles_interceptions_padj_p90": 670, "prog_carries_p90": 220
+  }
+}

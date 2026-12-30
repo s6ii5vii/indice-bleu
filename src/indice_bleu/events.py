@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .geometry import in_box, in_final_third, is_progressive
+from .value import location_value
 
 
 def _name(d, *keys):
@@ -132,6 +133,9 @@ def add_derived_flags(df: pd.DataFrame) -> pd.DataFrame:
 
     prog = is_progressive(df["x"], df["y"], df["end_x"], df["end_y"])
     df["is_progressive"] = (is_carry | df["is_open_play_pass"]) & prog
+    moved = is_carry | (df["is_open_play_pass"] & df["pass_complete"])
+    gain = location_value(df["end_x"], df["end_y"]) - location_value(df["x"], df["y"])
+    df["value_added"] = np.where(moved, np.nan_to_num(gain), 0.0)  # see value.py
     df["end_in_box"] = in_box(df["end_x"], df["end_y"])
     df["start_in_box"] = in_box(df["x"], df["y"])
     df["in_final_third"] = in_final_third(df["x"])

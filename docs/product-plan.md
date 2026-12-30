@@ -87,13 +87,20 @@ The MVP is the smallest thing that is **honest, reproducible and useful**:
    category scores and headline, with reliability and coverage. Plus the
    evaluation suite (split-half reliability, redundancy, weight
    sensitivity).
-3. **Licensed league-season data for at least Ligue 1 and Bundesliga** (next; this
-   decides whether the case studies can be answered at all).
-4. **Read-only API + three pages**: player profile, two-player comparison,
-   methodology page. Each number links to its definition, sample size and
-   reliability.
-5. **Case study 1 (Barcola)** published as a research note with the evidence
-   behind it, including where the evidence is inconclusive.
+3. **League-season comparison from free totals** (done): `indice-bleu compare`.
+4. **Scoring v0.2** (done): possession value in, noisy metrics out. Designed on
+   Ligue 1 2015/16 and checked on the Premier League, where it is as stable as
+   v0.1 but predicts no better.
+   **v0.3** (done): weights learned from match results. On unseen
+   La Liga and Serie A it was level with v0.2.
+   **v0.4** (done, default): nine metrics, equal weights, size of differences
+   kept. Beat v0.2 in five unseen 2017/18 leagues and matches plain npxG + xA
+   ([results](methodology.md#results--methodology-040)).
+5. **Player pages** (done): `indice-bleu pages` writes rankings, profiles,
+   two-player comparisons and a methodology page as one HTML file. An API and
+   a server would add upkeep without showing anything more.
+6. **Three case studies** (done): [Barcola](barcola.md), [Olise](olise.md) and
+   [Cherki](cherki.md), including where the evidence is inconclusive.
 
 Explicitly **out of MVP**: computer vision, tracking-derived features,
 underutilisation claims, video clips, "best winger in the world" rankings.
@@ -124,7 +131,7 @@ context metric `team_xg_involvement` is the first piece.
                             ▼
               manifest.json (inputs sha256, git sha, methodology fingerprint)
                             ▼
-               [Phase 3] API (FastAPI, read-only) ──▶ web frontend
+               pages (one self-contained HTML file)
 ```
 
 Principles:
@@ -148,89 +155,20 @@ Principles:
 
 Each module's job is listed in `src/indice_bleu/__init__.py`.
 
-Planned additions: `api/` (FastAPI over derived outputs) and `web/`
-(frontend), both Phase 3. Then `tracking/` (Phase 4), kept separate so
-tracking-derived features can never leak into an event-only score.
+Planned addition: `tracking/` (Phase 4), kept separate so tracking-derived
+features can never leak into an event-only score.
 
-## Case study 1: Bradley Barcola
+## Case study 1: Bradley Barcola (done)
 
-**Research question:** Is Bradley Barcola one of the most valuable left
-wingers to his own team's attacking system?
+[An elite individual season in a team that spreads its threat](barcola.md). His
+off-ball value stays untestable with free data: the only open tracking data on
+France is World Cup 2022, and he was not in that squad.
 
-This is a hypothesis to test. The study must be able to conclude *no*, or
-*the data cannot tell*.
+## Case study 2: Michael Olise (done)
 
-### Data audit (done)
+[One of the best wingers in the league, not yet shown in Europe](olise.md).
 
-`indice-bleu coverage Barcola` against StatsBomb Open Data:
+## Case study 3: Rayan Cherki (done)
 
-| Competition | Match | Minutes | Role |
-|---|---|---|---|
-| Euro 2024 | France v Poland | 62 | LW |
-| Euro 2024 | Portugal v France (ET) | 15 | LW |
-| Euro 2024 | Spain v France | 34 | CF → LW → LM |
-| Ligue 1 22/23 | PSG v Lyon (for Lyon) | 75 | LCF/RCF |
-| Ligue 1 22/23 | Lyon v PSG (for Lyon) | 8 | LM |
-| **Total** | | **~194** | none for PSG |
-
-**Conclusion:** the question cannot be answered with open data. It needs
-Ligue 1 (and ideally Champions League) event data for PSG's seasons
-since 2023/24, **covering every team**, so that he can be compared with all
-Ligue 1 left wingers.
-
-### Sub-questions → evidence → data needed
-
-| Sub-question | Evidence | Data |
-|---|---|---|
-| Ball progression & dribbling | progressive carries, carries into box, dribbles (volume + shrunk success), by zone and pressure | events |
-| Attacking threat | npxG, box receptions, xA, possession value added (xT/VAEP, v0.2) | events |
-| Relationship with team-mates | pass network on the left side; combinations ending in shots; who finds him and from where | events |
-| Effect on defenders / space for others | defenders drawn, team-mate space when he makes a run | **tracking** |
-| Does PSG use him optimally? | *Opportunity:* progressive receptions, share of left-side entries ending with him. *Underuse:* runs not found. | events (opportunity); **tracking** (underuse) |
-| Defensive responsibility | pressures, final-third pressures, recoveries, dribbled-past; opponent attacks down his flank | events (+ tracking for positioning) |
-| Comparison with similar left wingers | category profile v. Ligue 1 W pool (≥ 900 min); later a cross-league elite pool | events, multiple leagues |
-
-### Incremental plan
-
-1. **Ingest** licensed Ligue 1 seasons through a provider adapter, mapped
-   onto the canonical event table. Run the minutes integrity checks.
-2. **Coverage report:** minutes by role and side, starts, opponents, and
-   team possession.
-3. **Baseline profile:** `indice-bleu profile` against Ligue 1 wingers,
-   with reliability, coverage and the weight-sensitivity interval.
-4. **Context splits:** by opponent block (opponent pass share as a proxy),
-   game state, home/away, and with/without key team-mates.
-5. **Relationships:** a left-side passing network, and xA/npxG generated in
-   combinations.
-6. **Opportunity panel:** how often he is found progressively, compared
-   with peers in high-possession teams. This is labelled *opportunity*,
-   never *underuse*.
-7. **Match evidence:** 5–10 selected sequences per finding (event plots;
-   clips only if licensed).
-8. **Write-up:** supported / contradicted / untestable. Peer-review it
-   internally before publishing.
-9. **If tracking is licensed:** add runs, space at reception and defender
-   attraction. Validate each feature on its own first.
-
-### What would count as an answer
-* "Most valuable to his team's attacking system" needs **both**:
-  * high individual rates against Ligue 1 wingers (category percentiles ≥ 80,
-    stable under the weight-sensitivity test), **and**
-  * high team importance: share of PSG's npxG + xA while on the pitch,
-    and team performance with versus without him (with-or-without-you
-    analysis, used with caution because of confounding).
-* If the rates are high but team importance is moderate, the honest answer
-  is "an elite individual profile in a system that spreads threat", not "the
-  most valuable".
-
-## Later case studies: Olise and Cherki
-
-**Olise.** Same pipeline on Bundesliga data. Additions: set-piece
-creation (already separated as `xa_set_piece`) and opponent-strength splits.
-His "best winger in the world" question requires a **cross-league pool** with
-league-strength adjustment. That adjustment is an open methodological problem
-and will be presented as such.
-
-**Cherki.** Uses the **AM** peer group (different weights and
-benchmarks). If he splits time between AM and wide roles, the profile is
-reported per role rather than blended.
+[One of the best attacking midfielders, in either role and at both clubs](cherki.md),
+with a comparison of all three.

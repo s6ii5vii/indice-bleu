@@ -1,0 +1,25 @@
+{
+  "version": "0.3.0",
+  "description": "Keeps the size of differences and learns one set of category weights from match results (Ligue 1 and Premier League 2015/16). Off-ball is a reserved 15% share, unmeasured.",
+  "scale": "size",
+  "min_minutes_peer": 450,
+  "reliability_k_minutes": 460,
+  "category_weights": {"attacking": 0.0282, "creativity": 0.0443, "progression": 0.0028, "defending": 0.0238, "off_ball": 0.0175},
+  "metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "pass_value_p90",
+    "carry_value_p90", "dribbles_won_p90", "pressured_pass_completion", "turnover_rate",
+    "pressures_padj_p90", "recoveries_padj_p90", "tackles_interceptions_padj_p90", "dribbled_past_p90"
+  ],
+  "season_total_metrics": [
+    "np_xg_p90", "box_receipts_p90", "xa_p90", "prog_passes_p90",
+    "prog_carries_p90", "dribbles_won_p90", "pressured_pass_completion", "turnover_rate",
+    "pressures_padj_p90", "recoveries_padj_p90", "tackles_interceptions_padj_p90", "dribbled_past_p90"
+  ],
+  "prior_strength": {
+    "np_xg_p90": 690, "box_receipts_p90": 610, "xa_p90": 1000,
+    "pass_value_p90": 540, "prog_passes_p90": 330, "carry_value_p90": 230,
+    "dribbles_won_p90": 490, "pressured_pass_completion": 81, "turnover_rate": 360,
+    "pressures_padj_p90": 210, "recoveries_padj_p90": 560, "tackles_interceptions_padj_p90": 670,
+    "dribbled_past_p90": 860, "prog_carries_p90": 220
+  }
+}

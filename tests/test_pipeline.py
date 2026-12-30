@@ -1,13 +1,16 @@
 import json
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from helpers import TEAM_A, TEAM_B, ev, lineup, spell
 from indice_bleu.cli import main
 from indice_bleu.events import flatten_events
-from indice_bleu.metrics import player_match_counts
+from indice_bleu.metrics import COUNT_COLUMNS, aggregate, player_match_counts
 from indice_bleu.minutes import player_spells
 from indice_bleu.pipeline import build, load_counts
+from indice_bleu.wyscout import match_events, match_spells
 
 
 def _raw_match():
@@ -55,3 +58,45 @@ def test_missing_build_gives_actionable_error(tmp_path, monkeypatch):
     monkeypatch.setenv("INDICE_BLEU_DATA", str(tmp_path))
     with pytest.raises(SystemExit, match="indice-bleu build 1 2"):
         main(["profile", "1", "2", "Anyone"])
+
+
+def _wy(n, team, player, name, sub, start, end, *tags, sec=None, period="1H"):
+    return {"id": n, "matchId": 1, "teamId": team, "playerId": player, "eventName": name, "subEventName": sub,
+            "matchPeriod": period, "eventSec": float(n if sec is None else sec), "tags": [{"id": t} for t in tags],
+            "positions": [{"x": start[0], "y": start[1]}, {"x": end[0], "y": end[1]}]}
+
+
+def test_wyscout_events_map_to_the_canonical_table():
+    raw = [
+        _wy(1, 1, 10, "Pass", "Simple pass", (50, 50), (60, 50), 1802),
+        _wy(2, 2, 20, "Pass", "Simple pass", (40, 50), (70, 50), 1801),  # wins it and keeps it
+        _wy(3, 2, 21, "Pass", "Smart pass", (70, 50), (90, 50), 1801, 901),
+        _wy(4, 2, 22, "Shot", "Shot", (90, 50), (0, 0), 101, 1801),
+        _wy(5, 1, 10, "Pass", "Simple pass", (50, 50), (55, 50), 1801, sec=1, period="2H"),
+        _wy(6, 1, 11, "Shot", "Shot", (75, 50), (100, 100), 1802, sec=2, period="2H"),
+        _wy(7, 2, 20, "Free Kick", "Penalty", (89, 50), (0, 0), 101, sec=3, period="2H"),
+    ]
+    ev = match_events(raw, {1: "Alpha", 2: "Beta"})
+    assert ev.loc[ev["type"].eq("Ball Recovery"), "player_id"].tolist() == [20]
+    receipts = ev[ev["type"].eq("Ball Receipt*")]
+    assert receipts["player_id"].tolist() == [21, 22, 11] and receipts["start_in_box"].tolist() == [False, True, False]
+    shots = ev[ev["type"].eq("Shot")].set_index("player_id")
+    assert shots.loc[22, "shot_xg"] > shots.loc[11, "shot_xg"] > 0 and shots["is_penalty"].tolist() == [False, False, True]
+    xa = ev.dropna(subset=["pass_xa"]).set_index("player_id")["pass_xa"]
+    assert xa.to_dict() == {21: shots.loc[22, "shot_xg"], 10: shots.loc[11, "shot_xg"]}
+
+    side = lambda xi, subs, red: {"formation": {"substitutions": subs, "bench": [{"playerId": 12, "redCards": "0"}],
+                                                "lineup": [{"playerId": p, "redCards": red} for p in xi]}}
+    match = {"wyId": 1, "teamsData": {"1": side([10, 11], [{"playerIn": 12, "playerOut": 10, "minute": 60}], "0"),
+                                      "2": side([20], [], "70")}}
+    players = pd.DataFrame({"Player": list("abcd"), "role": "W"}, index=[10, 11, 12, 20])
+    clock = pd.DataFrame({"period": [1, 2], "clock": [46.0, 94.0]})
+    minutes = match_spells(match, clock, players, {}).groupby("player_id")["minutes"].sum()
+    assert minutes.to_dict() == {10: 61.0, 11: 95.0, 12: 34.0, 20: 71.0}
+
+
+def test_counts_a_provider_never_records_stay_missing():
+    counts = pd.DataFrame({**dict.fromkeys(COUNT_COLUMNS, 1.0), "pressures": np.nan, "player_id": [1, 1], "player": "A",
+                           "team": "T", "role_group": "W", "minutes": 90.0, "match_id": [1, 2], "started": True})
+    agg = aggregate(counts)
+    assert np.isnan(agg.loc[0, "pressures"]) and agg.loc[0, "np_xg"] == 2

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indice Bleu</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --blue: #0055a4; --red: #d92d20;          /* the flag: first player, second player */
+  --field-blue: #0055a4; --field-red: #d92d20;
+  --page: #ffffff; --ink: #0c1a33; --quiet: #55637c; --line: #d5dce8; --peer: #b4c0d3; --wash: #edf2f9;
+  --display: "Avenir Next Condensed", Bahnschrift, "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --text: "Avenir Next", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --blue: #5b9bf0; --red: #f0604f; --field-blue: #0a4c90; --field-red: #ae2419;
+          --page: #0e1628; --ink: #eef3fb; --quiet: #a3b1c9; --line: #2b3850; --peer: #48587a; --wash: #18233a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 var(--text); }
+h1, h2, h3, p, table, ul, ol, dl, dd { margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.field :focus-visible { outline-color: #fff; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+.num { font-variant-numeric: tabular-nums; }
+.quiet { color: var(--quiet); }
+
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; padding-block: .9rem; }
+.brand { font: 700 1.35rem/1 var(--display); text-decoration: none; margin-right: auto; }
+nav { display: flex; gap: 1.25rem; }
+nav a { text-decoration: none; padding: .25rem 0; border-bottom: 3px solid transparent; }
+nav a[aria-current] { border-color: var(--blue); }
+
+.find { position: relative; width: 16rem; max-width: 100%; }
+.find input { width: 100%; padding: .5rem .75rem; border: 1px solid var(--quiet); border-radius: 4px; background: var(--page); color: var(--ink); }
+.find input::placeholder { color: var(--quiet); opacity: 1; }
+.find ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; list-style: none; background: var(--page); color: var(--ink);
+  border: 1px solid var(--quiet); border-radius: 4px; max-height: 20rem; overflow: auto; }
+.find li { padding: .45rem .75rem; cursor: pointer; }
+.find li small { display: block; color: var(--quiet); }
+.find li[aria-selected=true], .find li:hover { background: var(--wash); }
+
+h1 { font: 700 clamp(2.4rem, 7vw, 4.25rem)/1 var(--display); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font: 700 1.75rem/1.15 var(--display); margin-bottom: .35rem; }
+h3 { font: 700 1.2rem/1.2 var(--display); }
+section { padding: 2.75rem 0 0; }
+.intro { max-width: 40rem; color: var(--quiet); }
+
+/* rankings */
+.top { padding: 2.5rem 0 1.5rem; }
+.top p { margin-top: .75rem; max-width: 40rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; padding-bottom: 1rem; }
+.roles { display: flex; flex-wrap: wrap; gap: .25rem; }
+.roles button { border: 0; background: none; padding: .4rem .75rem; border-radius: 4px; cursor: pointer; }
+.roles button:hover { background: var(--wash); }
+.roles button[aria-pressed=true] { background: var(--field-blue); color: #fff; }
+.filters label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.filters input { width: 1.1rem; height: 1.1rem; accent-color: var(--field-blue); }
+table { width: 100%; border-collapse: collapse; }
+.rank { width: 4.5rem; }
+th { font-weight: 400; color: var(--quiet); text-align: right; vertical-align: bottom; padding: .5rem; font-size: .9rem; }
+td { text-align: right; padding: .55rem .5rem; border-top: 1px solid var(--line); }
+.left, th.left { text-align: left; }
+.who { font-weight: 600; }
+.who a { text-decoration: none; }
+.who a:hover { text-decoration: underline; }
+.who small { display: block; font-weight: 400; color: var(--quiet); }
+.value { font-weight: 600; }
+.more { margin: 1.25rem 0; padding: .55rem 1rem; border: 1px solid var(--quiet); border-radius: 4px; background: none; cursor: pointer; }
+.more:hover { background: var(--wash); }
+
+/* profile and comparison fields */
+.field { background: var(--field-blue); color: #fff; }
+.field .find input { background: #fff; color: #0c1a33; border-color: #fff; }
+.field .find input::placeholder { color: #55637c; }
+.profile .wrap { padding-block: 2.5rem 2rem; }
+.profile h1 { margin-bottom: .6rem; }
+.profile .lead { font-size: 1.25rem; line-height: 1.4; max-width: 38rem; margin-top: 1.1rem; }
+.profile .find { margin-top: 1.5rem; }
+.flag { display: grid; grid-template-columns: 1fr minmax(15rem, .8fr) 1fr; }
+/* names line up with the text below */
+.flag { --edge: max(1.5rem, calc(50vw - 32.5rem)); }
+.flag > div { padding-block: 2.25rem; padding-inline: 1.5rem; display: flex; flex-direction: column; min-width: 0; }
+.flag .blue { padding-left: var(--edge); }
+.flag .red { padding-right: var(--edge); }
+.flag h1 { font-size: clamp(1.7rem, 4.2vw, 3.1rem); margin-bottom: .6rem; }
+.flag h1 a { text-decoration: none; }
+.flag h1 a:hover { text-decoration: underline; }
+.flag .find { margin-top: auto; padding-top: 1.5rem; }
+.flag .find ul { top: calc(100% + 4px); }
+.flag .red { background: var(--field-red); }
+.flag .white { justify-content: center; text-align: center; }
+.flag .white strong { font: 700 1.75rem/1.1 var(--display); text-wrap: balance; }
+.flag .white p { margin-top: .6rem; }
+.big { font: 700 1.9rem/1.1 var(--display); margin-top: 1rem; }
+
+/* swarm */
+.swarm { position: relative; margin-top: 1.5rem; }
+.swarm svg { display: block; width: 100%; height: auto; cursor: pointer; }
+.swarm text { font: 13px var(--text); fill: currentColor; }
+.tip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); background: var(--ink); color: var(--page);
+  padding: .35rem .6rem; border-radius: 4px; font-size: .875rem; line-height: 1.35; white-space: nowrap; z-index: 4; }
+.tip b { display: block; }
+
+/* stat rows: label and definition, number, position among peers */
+.group { margin-top: 1.75rem; }
+.stat { display: grid; grid-template-columns: minmax(11rem, 1.1fr) 5rem minmax(9rem, 1.4fr) 3rem; gap: .25rem 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.stat.head { border-top: 2px solid var(--ink); padding: .6rem 0; }
+.stat > .num { text-align: right; }
+.versus .stat { grid-template-columns: 4.5rem 1fr 4.5rem; padding: .7rem 0; }
+.versus .stat > :nth-child(1) { text-align: left; }
+.versus .mid { text-align: center; }
+.versus .mid summary { justify-content: center; }
+.versus .track { margin-top: .45rem; }
+details summary { cursor: pointer; list-style: none; text-decoration: underline dotted var(--quiet) 1px; text-underline-offset: .25em; display: flex; }
+details summary::-webkit-details-marker { display: none; }
+details p { color: var(--quiet); font-size: .9rem; margin-top: .2rem; }
+.track { position: relative; height: 16px; }
+.track::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: var(--line); }
+.track::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px; height: 10px; background: var(--peer); }
+.track i { position: absolute; z-index: 1; top: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px var(--page); }
+.track i.b { background: var(--red); }
+.head .track i { top: 0; width: 16px; height: 16px; margin-left: -8px; }
+.tie i { transform: translateY(-5px); }
+.tie i.b { transform: translateY(5px); }
+.plain i { background: var(--quiet); }
+.key { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-top: .75rem; }
+.key span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); margin-right: .5rem; vertical-align: -1px; }
+
+.sure { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1.25rem; }
+.sure dt { font: 700 1.2rem/1.2 var(--display); }
+.sure dd { color: var(--quiet); margin-top: .25rem; }
+
+.how section { max-width: 44rem; }
+.how p, .how li { margin-top: .6rem; }
+.how ol, .how ul { padding-left: 1.25rem; }
+.scroll { overflow-x: auto; }
+.how table { margin-top: 1rem; }
+.how td { vertical-align: top; }
+
+footer { margin-top: 3.5rem; border-top: 1px solid var(--line); color: var(--quiet); font-size: .9rem; }
+footer .wrap { padding-block: 1.25rem 2rem; }
+footer strong { color: var(--ink); }
+
+@media (max-width: 46rem) {
+  .wrap { padding: 0 1rem; }
+  .brand { width: 100%; }
+  #search, header .find { width: 100%; }
+  .wide { display: none; }
+  .flag { grid-template-columns: 1fr 1fr; }
+  .flag > div, .flag .blue, .flag .red { padding: 1.5rem 1rem; }
+  .flag .white { grid-column: 1 / -1; order: 3; border-bottom: 1px solid var(--line); }
+  .stat { grid-template-columns: 1fr 4rem 3rem; }
+  .stat .track { grid-column: 1 / -1; }
+  .stat > :nth-child(3) { order: 4; }
+  .versus .stat { grid-template-columns: 3.75rem 1fr 3.75rem; }
+  .versus .stat > :nth-child(3) { order: 0; }
+}
+@media print { header, .find, .more { display: none; } .field { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#/">Indice Bleu</a>
+  <nav aria-label="Pages"><a href="#/" data-page="rank">Rankings</a><a href="#/compare" data-page="compare">Compare</a><a href="#/how" data-page="how">How it works</a></nav>
+  <div id="search"></div>
+</div></header>
+<main id="main" tabindex="-1"></main>
+<footer><div class="wrap" id="foot"></div></footer>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const ROLES = { W: ["Wingers", "winger"], AM: ["Attacking midfielders", "attacking midfielder"], ST: ["Strikers", "striker"],
+  CM: ["Central midfielders", "central midfielder"], DM: ["Defensive midfielders", "defensive midfielder"],
+  FB: ["Full-backs", "full-back"], CB: ["Centre-backs", "centre-back"] };
+const CATS = { attacking: "Attacking", creativity: "Creativity", progression: "Progression and security", defending: "Defending" };
+const CAT_KEYS = Object.keys(CATS);
+const VALUE = 0, SCORE = 1, RANK = 2, ADJUSTED = 3, CAT = 4, PCT = 8;  // layout of a pool row, see pages.py
+const SCORED = D.metrics.filter(m => m.scored), STYLE = D.metrics.filter(m => !m.scored);
+const ids = Object.keys(D.players), main = document.getElementById("main");
+let role = Object.keys(ROLES).find(r => D.pools[r]), french = D.hasNation, last = null;
+
+/* helpers: all text goes through text nodes, never innerHTML */
+function el(tag, attrs, ...kids) {
+  const svg = ["svg", "circle", "line", "text"].includes(tag);
+  const e = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== false) e.setAttribute(k, v === true ? "" : v);
+  }
+  e.append(...kids.flat().filter(k => k !== null && k !== undefined));
+  return e;
+}
+const plain = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ø/gi, "o").replace(/ł/gi, "l").replace(/ı/g, "i").toLowerCase();
+const two = v => Math.round(v * 100) / 100;
+const signed = v => (two(v) < 0 ? "−" : two(v) > 0 ? "+" : "") + Math.abs(two(v)).toFixed(2);
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const minutes = p => p.minutes.toLocaleString("en-GB") + " minutes";
+const about = p => `${p.team}, ${ROLES[p.role][1]}`;
+const shown = (v, m) => v === null ? "–" : m.share ? (100 * v).toFixed(1) + "%" : v.toFixed(2);
+const poolOf = (a, b) => D.pools[a] && a === b ? a : D.pools[`${a}|${b}`] ? `${a}|${b}` : `${b}|${a}`;
+const poolName = key => key.split("|").map(r => ROLES[r][0].toLowerCase()).join(" and ");
+const search = Object.fromEntries(ids.map(i => [i, plain(D.players[i].name + " " + D.players[i].team)]));
+
+function finder(label, pick) {
+  const box = "f" + Math.random().toString(36).slice(2), list = el("ul", { role: "listbox", id: box, hidden: true, "aria-label": label });
+  let hits = [], at = 0;
+  const draw = () => {
+    const words = plain(input.value).split(/\s+/).filter(Boolean);
+    hits = words.length ? ids.filter(i => words.every(w => search[i].includes(w))).sort((a, b) => D.players[b].minutes - D.players[a].minutes).slice(0, 8) : [];
+    at = Math.min(at, Math.max(hits.length - 1, 0));
+    list.replaceChildren(...hits.map((i, n) => el("li", { role: "option", id: box + n, "aria-selected": String(n === at), onpointerdown: e => { e.preventDefault(); choose(i); } },
+      D.players[i].name, el("small", {}, about(D.players[i])))));
+    if (words.length && !hits.length) list.append(el("li", {}, "No match", el("small", {}, `Only players with ${D.minMinutes}+ minutes are listed.`)));
+    list.hidden = !words.length;
+    input.setAttribute("aria-expanded", String(!list.hidden));
+    hits.length ? input.setAttribute("aria-activedescendant", box + at) : input.removeAttribute("aria-activedescendant");
+  };
+  const choose = i => { input.value = ""; draw(); pick(i); };
+  const input = el("input", { type: "text", placeholder: label, "aria-label": label, role: "combobox", "aria-controls": box, "aria-expanded": "false", "aria-autocomplete": "list", autocomplete: "off", spellcheck: "false",
+    oninput: () => { at = 0; draw(); }, onblur: () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); },
+    onkeydown: e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % (hits.length || 1); draw(); }
+      else if (e.key === "Enter" && hits[at]) choose(hits[at]);
+      else if (e.key === "Escape") { input.value = ""; draw(); }
+    } });
+  return el("div", { class: "find" }, input, list);
+}
+
+/* every peer as a dot on the value scale; marked = [[id, colour], ...] */
+function swarm(key, marked, colours) {
+  const rows = D.pools[key].rows, all = Object.keys(rows), small = innerWidth < 740, W = small ? 420 : 1000, r = small ? 4 : 5, pad = small ? 22 : 40;
+  const vals = all.map(i => rows[i][VALUE]), lo = Math.floor(Math.min(...vals) * 20) / 20, hi = Math.ceil(Math.max(...vals) * 20) / 20;
+  const x = v => pad + (v - lo) / (hi - lo) * (W - 2 * pad), slots = {}, pts = [];
+  for (const i of all.sort((a, b) => rows[a][VALUE] - rows[b][VALUE])) {
+    const slot = Math.round(x(rows[i][VALUE]) / (2 * r + 1)), n = slots[slot] = (slots[slot] ?? -1) + 1;
+    pts.push({ i, x: x(rows[i][VALUE]), level: (n % 2 ? -1 : 1) * Math.ceil(n / 2) });
+  }
+  const reach = Math.max(...pts.map(p => Math.abs(p.level))) * (2 * r + 1) + 14, mid = reach + 34, H = mid + reach + 30;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Value of all ${all.length} ${poolName(key)}. ` + marked.map(([i]) => `${D.players[i].name} ${signed(rows[i][VALUE])}`).join(", ") + ". The rankings list every value." });
+  svg.append(el("line", { x1: x(0), x2: x(0), y1: 24, y2: H - 24, stroke: colours.text, "stroke-width": 1.5, "stroke-dasharray": "6 4" }),
+    el("text", { x: x(0), y: 14, "text-anchor": "middle" }, "average, 0.00"));
+  const step = hi - lo > .3 || small ? .1 : .05;
+  for (let v = Math.ceil(lo / step - .001) * step; v <= hi + .001; v += step) if (Math.abs(v) > .001) svg.append(el("text", { x: x(v), y: H - 6, "text-anchor": "middle" }, signed(v)));
+  const top = Object.fromEntries(marked);
+  for (const p of pts) { p.y = mid + p.level * (2 * r + 1); if (!top[p.i]) svg.append(el("circle", { cx: p.x, cy: p.y, r, fill: colours.peer })); }
+  for (const [i, colour] of marked) { const p = pts.find(q => q.i === i); svg.append(el("circle", { cx: p.x, cy: p.y, r: 2 * r, fill: colour, stroke: colours.page, "stroke-width": 3 })); }
+  const tip = el("div", { class: "tip", hidden: true }), box = el("div", { class: "swarm" }, svg, tip);
+  const near = e => { const b = svg.getBoundingClientRect(), k = W / b.width, px = (e.clientX - b.left) * k, py = (e.clientY - b.top) * k;
+    let best = null, d = 900; for (const p of pts) { const q = (p.x - px) ** 2 + (p.y - py) ** 2; if (q < d) { d = q; best = p; } } return [best, b.width / W]; };
+  svg.addEventListener("pointermove", e => { const [p, k] = near(e); tip.hidden = !p; if (!p) return;
+    tip.replaceChildren(el("b", {}, signed(rows[p.i][VALUE])), `${D.players[p.i].name}, ${D.players[p.i].team}`);
+    const half = tip.offsetWidth / 2; tip.style.left = Math.max(half, Math.min(box.offsetWidth - half, p.x * k)) + "px"; tip.style.top = p.y * k + "px"; });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; });
+  svg.addEventListener("click", e => { const [p] = near(e); if (p) location.hash = "#/player/" + p.i; });
+  return box;
+}
+
+const track = dots => el("div", { class: "track" + (dots.length > 1 && Math.abs(dots[0] - dots[1]) < 3 ? " tie" : ""), "aria-hidden": "true" }, dots.map((p, n) => p === null ? null : el("i", { class: n ? "b" : null, style: `left:${Math.min(98.5, Math.max(1.5, p))}%` })));
+const define = m => el("details", {}, el("summary", {}, m.label), el("p", {}, m.text + (m.share ? "" : " Per 90 minutes.")));
+
+/* pages */
+function rankings(all) {
+  document.title = "Rankings, Indice Bleu";
+  const pool = D.pools[role].rows, size = Object.keys(pool).length;
+  let list = Object.keys(pool).filter(i => !french || D.players[i].french).sort((a, b) => pool[a][RANK] - pool[b][RANK]);
+  const total = list.length; if (!all) list = list.slice(0, 25);
+  const again = more => { const f = document.activeElement?.dataset?.k; rankings(more); if (f) main.querySelector(`[data-k="${f}"]`)?.focus(); };
+  main.replaceChildren(el("div", { class: "wrap" },
+    el("div", { class: "top" }, el("h1", {}, french ? D.french[0] : "All players"),
+      el("p", {}, `${D.title}. Value is the xG difference per 90 minutes that comes with a player, compared with an average one in the same position. The four categories show how many of every 100 peers a player beats.`)),
+    el("div", { class: "filters" },
+      el("div", { class: "roles", role: "group", "aria-label": "Position" }, Object.keys(ROLES).filter(r => D.pools[r]).map(r =>
+        el("button", { type: "button", "data-k": r, "aria-pressed": String(r === role), onclick: () => { role = r; again(); } }, ROLES[r][0]))),
+      D.hasNation ? el("label", {}, el("input", { type: "checkbox", "data-k": "fr", checked: french, onchange: e => { french = e.target.checked; again(); } }), D.french[1]) : null),
+    total ? el("table", {}, el("thead", {}, el("tr", {}, el("th", { class: "rank" }, `Rank of ${size}`), el("th", { class: "left" }, "Player"), el("th", { class: "wide" }, "Minutes"), el("th", {}, "Value"),
+        ["Attacking", "Creativity", "Progression", "Defending"].map(c => el("th", { class: "wide" }, c)))),
+      el("tbody", {}, list.map(i => { const p = D.players[i], v = pool[i]; return el("tr", {}, el("td", { class: "num" }, String(v[RANK])),
+        el("td", { class: "left who" }, el("a", { href: "#/player/" + i }, p.name), el("small", {}, p.team)), el("td", { class: "num wide" }, p.minutes.toLocaleString("en-GB")),
+        el("td", { class: "num value" }, signed(v[VALUE])), CAT_KEYS.map((c, n) => el("td", { class: "num wide" }, v[CAT + n] === null ? "–" : String(v[CAT + n])))); })))
+      : el("p", {}, `No ${ROLES[role][0].toLowerCase()} here with ${D.minMinutes}+ minutes. Untick the box to see everyone.`),
+    total > list.length ? el("button", { class: "more", type: "button", onclick: () => rankings(true) }, `Show all ${total}`) : null));
+}
+
+function profile(i) {
+  const p = D.players[i], v = D.pools[p.role].rows[i], size = Object.keys(D.pools[p.role].rows).length, one = ROLES[p.role][1];
+  document.title = `${p.name}, Indice Bleu`; last = i;
+  const row = (m, raw, pct, cls) => el("div", { class: "stat" + (cls || "") }, define(m), el("span", { class: "num" }, shown(raw, m)), track([pct]), el("span", { class: "num" }, pct === null ? "–" : String(pct)));
+  const missing = SCORED.filter(m => !m.measured).map(m => m.label.toLowerCase());
+  main.replaceChildren(
+    el("div", { class: "field profile" }, el("div", { class: "wrap" }, el("h1", {}, p.name), el("p", {}, `${about(p)}, ${minutes(p)}. ${D.title}.`),
+      el("p", { class: "lead" }, `Value ${signed(v[VALUE])}: ${ordinal(v[RANK])} of ${size} ${ROLES[p.role][0].toLowerCase()}. Each dot is one of them, and the white one is ${p.name}.`),
+      swarm(p.role, [[i, "#fff"]], { peer: "rgba(255,255,255,.42)", page: "var(--field-blue)", text: "#fff" }),
+      finder("Compare with…", j => { if (j !== i) location.hash = `#/compare/${i}/${j}`; }))),
+    el("div", { class: "wrap" },
+      el("section", {}, el("h2", {}, "What makes the score"), el("p", { class: "intro" }, `The dot and the number beside it show how many of every 100 ${ROLES[p.role][0].toLowerCase()} this beats. The tick marks the middle. Select a stat to see what it means.`),
+        CAT_KEYS.map((c, n) => el("div", { class: "group" }, el("div", { class: "stat head" }, el("h3", {}, CATS[c]), el("span"), track([v[CAT + n]]), el("strong", { class: "num" }, v[CAT + n] === null ? "–" : String(v[CAT + n]))),
+          SCORED.map((m, k) => m.category === c && m.measured ? row(m, p.raw[k], v[PCT + k]) : null)))),
+      el("section", {}, el("h2", {}, "Playing style"), el("p", { class: "intro" }, "Not part of the score: they added nothing to predicting results. They still show how someone plays."),
+        el("div", { class: "group plain" }, STYLE.map((m, k) => m.measured ? row(m, p.raw[SCORED.length + k], p.style[k]) : null))),
+      el("section", {}, el("h2", {}, "How sure is this?"), el("dl", { class: "sure" },
+        el("div", {}, el("dt", {}, `Between ${ordinal(p.range[0])} and ${ordinal(p.range[1])}`), el("dd", {}, "The likely rank if the four categories were weighted differently.")),
+        el("div", {}, el("dt", {}, `${ordinal(v[ADJUSTED])} after adjusting for the team`), el("dd", {}, "The rank once the club's share of the ball is taken out. It is harsh on good players at dominant clubs, so the truth lies between the two ranks.")),
+        el("div", {}, el("dt", {}, `${p.reliability[0].toUpperCase() + p.reliability.slice(1)} sample: ${minutes(p)}`), el("dd", {}, "With fewer minutes, numbers are pulled towards the average.")),
+        el("div", {}, el("dt", {}, `${p.coverage}% of the full picture`), el("dd", {}, `Movement without the ball cannot be measured from this data${missing.length ? ", nor can " + missing.join(" or ") : ""}.`))))));
+}
+
+function compare(a, b) {
+  const A = D.players[a], B = D.players[b], key = poolOf(A.role, B.role), pool = D.pools[key], va = pool.rows[a], vb = pool.rows[b], size = Object.keys(pool.rows).length;
+  document.title = `${A.name} and ${B.name}, Indice Bleu`; last = a;
+  const gap = Math.abs(two(va[VALUE]) - two(vb[VALUE])), lead = va[VALUE] >= vb[VALUE] ? A : B, noise = pool.noise;
+  const verdict = gap < noise ? "Too close to call" : gap < 2 * noise ? `${lead.name}, narrowly` : `${lead.name}, clearly`;
+  const why = gap < noise ? "less than" : gap < 2 * noise ? "a little more than" : "well over";
+  const side = (p, i, v, cls, swap) => el("div", { class: "field " + cls }, el("h1", {}, el("a", { href: "#/player/" + i }, p.name)), el("p", {}, about(p)), el("p", {}, minutes(p)),
+    el("p", { class: "big" }, `Value ${signed(v[VALUE])}`), el("p", {}, `${ordinal(v[RANK])} of ${size}, ${ordinal(v[ADJUSTED])} after adjusting for the team`), finder("Change player…", swap));
+  const row = (label, x, y, px, py, head) => el("div", { class: "stat" + (head ? " head" : "") }, el("span", { class: "num" }, x), el("div", { class: "mid" }, label, track([px, py])), el("span", { class: "num" }, y));
+  main.replaceChildren(
+    el("div", { class: "flag" }, side(A, a, va, "blue", j => { if (j !== b) location.hash = `#/compare/${j}/${b}`; }),
+      el("div", { class: "white" }, el("strong", {}, verdict), el("p", {}, `The gap is ${gap.toFixed(2)}, ${why} the score's usual error of ${noise.toFixed(2)}.`)),
+      side(B, b, vb, "red", j => { if (j !== a) location.hash = `#/compare/${a}/${j}`; })),
+    el("div", { class: "wrap versus" },
+      el("section", {}, el("h2", {}, `Among ${size} ${poolName(key)}`), key.includes("|") ? el("p", { class: "intro" }, "They play different positions, so both are measured against one group of both positions. Numbers can differ slightly from their own profiles.") : null,
+        el("div", { class: "key" }, el("span", { style: "--dot:var(--blue)" }, A.name), el("span", { style: "--dot:var(--red)" }, B.name)),
+        swarm(key, [[a, "var(--blue)"], [b, "var(--red)"]], { peer: "var(--peer)", page: "var(--page)", text: "var(--quiet)" })),
+      el("section", {}, el("h2", {}, "Stat by stat"), el("p", { class: "intro" }, "Further right beats more peers. Category numbers count how many of every 100 peers a player beats. Select a stat to see what it means."),
+        CAT_KEYS.map((c, n) => el("div", { class: "group" }, row(el("h3", {}, CATS[c]), String(va[CAT + n] ?? "–"), String(vb[CAT + n] ?? "–"), va[CAT + n], vb[CAT + n], true),
+          SCORED.map((m, k) => m.category === c && m.measured ? row(define(m), shown(A.raw[k], m), shown(B.raw[k], m), va[PCT + k], vb[PCT + k]) : null)))),
+      el("section", {}, el("h2", {}, "Playing style"), el("p", { class: "intro" }, "Not part of the score. " + (A.role === B.role ? "" : "Here each dot compares a player with their own position.")),
+        el("div", { class: "group" }, STYLE.map((m, k) => m.measured ? row(define(m), shown(A.raw[SCORED.length + k], m), shown(B.raw[SCORED.length + k], m), A.style[k], B.style[k]) : null)))));
+}
+
+function how() {
+  document.title = "How it works, Indice Bleu";
+  const cells = (tag, xs) => xs.map((x, n) => el(tag, { class: n ? "num" : "left" }, x));
+  const missing = SCORED.filter(m => !m.measured);
+  main.replaceChildren(el("div", { class: "wrap how" },
+    el("section", {}, el("h1", {}, "How the score works"), el("p", {}, "Value is the xG difference per 90 minutes that comes with a player, compared with an average player in the same position. A winger on +0.20 goes with a team doing about 0.20 xG better per match. It is a link, not proof that the player caused it.")),
+    el("section", {}, el("h2", {}, "From match data to value"), el("ol", {},
+      el("li", {}, "Add up what the player did and divide by minutes played."),
+      el("li", {}, "Pull small samples towards the average, more for stats that swing a lot."),
+      el("li", {}, "Measure how far each stat is from the average player in that position. Being far ahead counts for more than being just ahead."),
+      el("li", {}, "Average the stats inside each of the four categories, then add the categories with equal weight."))),
+    el("section", {}, el("h2", {}, "What counts"), el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, SCORED.map(m => el("tr", {}, el("td", { class: "left who" }, m.label, el("small", {}, CATS[m.category])), el("td", { class: "left" }, m.text + (m.measured ? "" : " Not in this data.")))))))),
+    el("section", {}, el("h2", {}, "Does it work?"), el("p", {}, "Players were rated on half of a season's matches. The ratings then had to predict the xG difference in the other half. These five 2017/18 leagues were not used to build the score. 0 is useless, 1 is perfect."),
+      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, cells("th", ["", "Ligue 1", "Premier League", "Bundesliga", "Serie A", "La Liga", "Average"]))), el("tbody", {},
+        el("tr", {}, cells("td", ["This score (v0.4)", "0.45", "0.41", "0.41", "0.46", "0.36", "0.42"])), el("tr", {}, cells("td", ["Previous score (v0.2)", "0.38", "0.39", "0.40", "0.43", "0.33", "0.39"])), el("tr", {}, cells("td", ["Plain xG + expected assists", "0.44", "0.36", "0.42", "0.46", "0.40", "0.42"]))))),
+      el("p", {}, "It beats the previous score in all five and is level with plain xG plus expected assists. What it adds is the why behind the number.")),
+    el("section", {}, el("h2", {}, "What it cannot tell you"), el("ul", {},
+      el("li", {}, "Movement without the ball is not measured."),
+      missing.length ? el("li", {}, "This data also lacks " + missing.map(m => m.label.toLowerCase()).join(" and ") + ".") : null,
+      el("li", {}, "Good teams lift their players' numbers. Look at the team-adjusted rank when clubs differ a lot."),
+      el("li", {}, "League strength and the quality of opponents are not taken into account."),
+      el("li", {}, "Goalkeepers are not scored."))),
+    el("section", {}, el("h2", {}, "This page"), el("p", {}, `${ids.length} players with at least ${D.minMinutes} minutes. Data: ${D.source} Methodology ${D.methodology}.`))));
+}
+
+function route() {
+  const [, page, a, b] = location.hash.split("/"), has = i => i in D.players;
+  let current = "rank";
+  if (page === "player" && has(a)) profile(a);
+  else if (page === "compare") {
+    current = "compare";
+    if (has(a) && has(b)) compare(a, b);
+    else {  // the last profile seen, or else the best of the list on show, against the next best
+      const pool = D.pools[last ? D.players[last].role : role].rows;
+      const best = Object.keys(pool).sort((x, y) => pool[x][RANK] - pool[y][RANK]), mine = best.filter(i => D.players[i].french || !french);
+      const first = last || (mine[0] ?? best[0]), other = [...mine, ...best].find(i => i !== first);
+      if (other) { location.replace(`#/compare/${first}/${other}`); return; }
+      rankings();
+    }
+  }
+  else if (page === "how") { current = "how"; how(); }
+  else rankings();
+  document.querySelectorAll("nav a").forEach(n => n.dataset.page === current && page !== "player" ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+  window.scrollTo(0, 0);
+}
+document.getElementById("search").append(finder("Find a player…", i => { location.hash = "#/player/" + i; }));
+document.getElementById("foot").append(...(D.private ? [el("strong", {}, "For your own use only. "), "This data may not be republished, so do not share this file or put it online. "] : []), "Data: " + D.source);
+addEventListener("hashchange", () => { route(); main.focus({ preventScroll: true }); });
+let small = innerWidth < 740;
+addEventListener("resize", () => { if (small !== innerWidth < 740) { small = !small; route(); } });
+route();
+</script>
+</body>
+</html>

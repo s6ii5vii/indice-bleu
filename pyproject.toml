@@ -1,14 +1,15 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "indice-bleu"
-version = "0.1.0"
+version = "0.5.0"
 description = "Indice Bleu: context-aware football player evaluation built on documented, reproducible metrics."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26", "pandas>=2.1"]
 
 [project.optional-dependencies]
@@ -21,7 +22,7 @@ indice-bleu = "indice_bleu.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-indice_bleu = ["methodology/*.json"]
+indice_bleu = ["methodology/*.json", "page.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,4 +1,4 @@
-# Methodology v0.1
+# Methodology v0.4
 
 [Definitions](#definitions) · [Scoring](#scoring) · [Evaluation](#evaluation)
 
@@ -31,6 +31,19 @@ possession value.
   of the finish.
 * **Set-piece vs open-play xA:** split by the possession's play pattern
   (from corner / free kick / throw-in).
+
+### Possession value (`value.py`)
+The pitch is split into 16 × 12 zones, mirrored left to right. A zone is worth
+the average chance quality (non-penalty xG) a possession goes on to create
+after the ball is played from there in open play. A completed open-play pass or
+a carry is worth value at the end minus value at the start, so moving
+backwards costs. Failed passes and lost balls get no value here; losses with
+the ball are covered by turnover rate.
+
+The grid was fitted on Ligue 1 2015/16. On Euro 2024, which it never saw, zones
+it values more did lead to better chances, from the lowest tenth of actions to
+the highest, but possessions there created 21 % more than predicted. Use it to
+compare actions, not as an exact probability.
 
 ### Playing time (`minutes.py`)
 * On/off times come from **Starting XI, Substitution, Player Off /
@@ -81,72 +94,65 @@ the adjustment compensates for that.
 
 ## Scoring
 
-Config: `src/indice_bleu/methodology/v0.1.json`. Code: `scoring.py`.
-Every output carries `methodology = "<version>+<config fingerprint>"`.
+Config: `src/indice_bleu/methodology/v0.4.json`. Code: `scoring.py`. v0.1 to
+v0.3 stay available, unchanged, through `--methodology` or
+`Methodology.load("v0.2")`. Every output carries
+`methodology = "<version>+<config fingerprint>"`.
 
 ### What the number means
-> The Indice Bleu is the role-weighted average percentile, across the
-> **measured** categories, of a player's shrunk per-90 / per-action rates
-> relative to **players in the same role group in the same dataset** with
-> at least 450 minutes.
+> The Indice Bleu is the percentage of **players in the same role in the same
+> dataset**, with at least 450 minutes, whose measured **value** is lower.
 
-It is an average of percentiles, not itself a percentile: 70 does not mean
-"better than 70 % of peers". It is **relative to its peer pool**. It is never an absolute quality scale,
-and scores from different pools are not comparable. Every displayed score
-must come with: peer-pool size, minutes, reliability, coverage and
-methodology version.
+**Value** (`+0.20`) is the npxG difference per 90 minutes that comes with a
+player like this instead of an average one in his role. Percentiles bunch near
+100, so compare top players on value. Both are **relative to the peer pool**,
+never an absolute quality scale, and scores from different pools are not
+comparable. Every displayed score must come with: peer-pool size, minutes,
+reliability, coverage and methodology version.
 
 ### Steps
 1. **Counts.** Additive counts per player-match (`player_match_counts`),
    summed over the scope.
 2. **Rate.** Numerator / denominator, where the denominator is minutes/90
-   or an attempt count (shots, dribbles, pressured passes, on-ball
-   actions).
+   or an attempt count (pressured passes, on-ball actions).
 3. **Shrinkage** (empirical-Bayes style):
    `shrunk = (num + prior × k) / (den + k)`. Here `prior` is the pooled
-   peer-group rate and `k` the metric's prior strength: 270 minutes for
-   per-90 metrics, 10 shots for npxG/shot, 8 attempts for dribble success,
-   20 pressured passes, 150 actions for turnover rate. In effect a cameo is
-   treated as "average until proven otherwise".
-4. **Percentile** of the shrunk value within the role peer pool (mid-rank).
-   Lower-is-better metrics (turnover rate, dribbled past) are inverted.
-   Players below the minutes threshold are placed *against* the pool but are
-   not part of it.
-5. **Category score** = mean of its metrics' percentiles. Metric weights
-   default to 1 and can be overridden in the config.
-6. **Headline** = weighted mean of the category scores, using the
-   role's category weights, renormalised over categories that have at least
-   one measured metric. **Coverage** is the share of intended weight
-   actually measured: 0.85 for wingers, because off-ball (0.15) cannot be
-   measured from events.
-7. **Reliability** = minutes / (minutes + 900), labelled very low (<0.25),
-   low (<0.5), moderate (<0.7) or good. This is a first proxy, to be
-   replaced by per-metric split-half reliability at the player's sample
-   size.
+   peer-group rate and `k` the metric's prior strength, estimated from its
+   split-half reliability on Ligue 1 2015/16: from 230 minutes (carrying) to
+   1,000 (xA). A cameo is treated as "average until proven otherwise", and
+   more so for noisy metrics.
+4. **Size.** Distance from the average role peer, divided by the metric's
+   spread among all outfield players. First by a mile counts more than first by
+   an inch, and what sets a role apart follows from the data: centre-backs
+   barely differ in npxG, so npxG barely moves their value.
+5. **Category** = mean size of its metrics. **Value** = sum of the measured
+   categories, equally weighted (0.0256 npxG per unit, fitted on 1,517 matches).
+   **Scores** are percentiles of value and categories in the role peer pool.
+6. **Coverage** is the share of the intended weight actually measured: at most
+   0.85, because off-ball (a reserved 0.15) cannot be measured from events.
+7. **Reliability** = minutes / (minutes + 460), labelled very low (<0.25),
+   low (<0.5), moderate (<0.7) or good.
 
-### Scored metrics (17)
+### Scored metrics (9)
 
 | Category | Metric | Denominator |
 |---|---|---|
 | Attacking | Non-penalty xG | p90 |
-| | npxG per shot (shot selection) | shots |
 | | Receptions in the box | p90 |
 | Creativity | xA (expected assists) | p90 |
-| | Completed passes into the box | p90 |
-| | Progressive passes | p90 |
-| Progression & security | Progressive carries | p90 |
-| | Carries into the box | p90 |
-| | Successful dribbles | p90 |
-| | Dribble success rate | attempts |
+| | Value added by passing | p90 |
+| Progression & security | Value added by carrying | p90 |
 | | Pass completion under pressure | pressured passes |
 | | Turnover rate ↓ | on-ball actions |
-| Defending | Pressures (padj) | p90 |
-| | Final-third pressures (padj) | p90 |
-| | Ball recoveries (padj) | p90 |
+| Defending | Ball recoveries (padj) | p90 |
 | | Tackles won + interceptions (padj) | p90 |
-| | Dribbled past ↓ | p90 |
 
-Diagnostic (shown, never scored): shots/90, goals − npxG, shot assists,
+No longer scored, still shown on the player pages: successful dribbles, pressures
+and times dribbled past. They describe a style, but added nothing to predicting results
+once the nine above were in.
+
+Other diagnostics: progressive passes and carries, passes and
+carries into the box, dribble success rate, npxG per shot, shots/90, goals − npxG, shot assists,
 open-play/set-piece xA, through balls, cut-backs, turnovers/90,
 counter-pressures, progressive passes received, team pass share, share of
 team npxG while on pitch.
@@ -154,20 +160,11 @@ team npxG while on pitch.
 Not measured (registered so the gap is visible): unreceived runs,
 defender attraction, space at reception.
 
-### Category weights (initial hypotheses)
-
-| Role | Attacking | Creativity | Progression | Defending | Off-ball* |
-|---|---|---|---|---|---|
-| W | .25 | .25 | .25 | .10 | .15 |
-| AM | .20 | .30 | .25 | .10 | .15 |
-| ST | .40 | .15 | .10 | .10 | .25 |
-| CM | .10 | .25 | .30 | .25 | .10 |
-| DM | .05 | .15 | .30 | .40 | .10 |
-| FB | .05 | .25 | .25 | .35 | .10 |
-| CB | .05 | .10 | .25 | .50 | .10 |
-
-\* Not measured from event data; excluded from the headline and reported
-as missing coverage. Goalkeepers are not scored in v0.1.
+### Comparing two players
+The player pages call a gap **too close to call** below one standard error,
+**narrow** up to two and **clear** beyond that. The error is
+`spread of values in the pool × √(2 × (1 − 0.78))`, where 0.78 is the headline's
+average reliability over nine league seasons: about 0.05 for wingers.
 
 ### Safeguards
 * **Double counting:** metrics share a `family` when one contains the other
@@ -177,20 +174,50 @@ as missing coverage. Goalkeepers are not scored in v0.1.
   per action, and success rates are shrunk toward the peer rate.
 * **Small samples:** shrinkage, the peer-pool threshold and the reliability
   label.
-* **Weights are opinions:** `evaluation.weight_sensitivity` reports
+* **Weights are a choice:** `evaluation.weight_sensitivity` reports
   score and rank intervals under 200 Dirichlet-perturbed weightings.
 
-### Known weaknesses → v0.2 candidates
-* Counting metrics give every pass into the box equal value. A
-  **possession-value model** (xT or VAEP) would value actions by how much
-  they change the probability of scoring and conceding. It would also
-  replace several correlated counts, reducing double counting at its root.
-* npxG/shot and dribble success fail split-half reliability over a
-  tournament (see [Evaluation](#evaluation)). Strengthen their shrinkage, or drop
-  them from the score below a sample threshold.
-* There is no opponent-strength or game-state adjustment yet.
+### Known weaknesses
+* **Value absorbs team strength.** Good players gather in good teams, and the
+  score is tuned to predict results. Use the team-adjusted rank across clubs.
+* Possession value depends on location only. It ignores pressure, how many
+  defenders an action beat, and how hard it was.
+* There is no opponent-strength or game-state adjustment.
 * Wide midfielders in a 4-4-2 are grouped with wingers.
 * A single 3-second resolution window in ball-state rules.
+
+## League-season comparison (2024/25)
+`indice-bleu compare Barcola Olise Cherki` runs the scoring on season totals
+(`league.py`). Totals carry no locations, so progressive passes and carries
+stand in for possession value. All players in the named players' roles with
+900+ minutes form one pool, here 276 wingers and attacking midfielders.
+
+| | Barcola | Olise | Cherki |
+|---|---|---|---|
+| Value (npxG difference per 90) | +0.24 | +0.22 | +0.16 |
+| Score | 100 | 99 | 98 |
+| Rank range under other weights (5–95 %) | 1–5 | 1–6 | 3–28 |
+| Team-adjusted rank | 6 | 15 | 1 |
+
+* **All three are among the best of the 276.** Barcola and Olise are level:
+  dropping any single metric keeps them within 0.06 of each other, and without
+  carries or tackles, or with dribbles added back, Olise is ahead. Cherki is a little behind on value.
+* **Team adjustment** regresses each metric on the team's pass share and
+  scores the residuals. Good players gather at dominant clubs, so it
+  over-corrects: for such players the truth lies between the two ranks. It
+  favours Cherki, whose Lyon side dominated less than PSG or Bayern.
+* **The method matters for Barcola.** v0.2 had him third (81, against 91 and
+  80): it capped his chance getting at "99th percentile" however far ahead he
+  was, and scored the dribbles he completes less often. v0.4 predicts better,
+  but this verdict has moved once and could again.
+* **Checked:** peer minutes of 600 or 1,500 leave the picture unchanged.
+* **Definition matters for Barcola:** his xA is 0.42 per 90 when it counts the
+  quality of the shots he set up (used here), but 0.24 from Opta's
+  pass-based model.
+* **Not covered:** pressing, pressured passing and off-ball work (coverage
+  78 %) and league strength.
+* **Set pieces matter little:** 12 % of the passes behind Olise's shots created and
+  17 % of Cherki's were dead balls ([Olise study](olise.md)).
 
 ## Evaluation
 
@@ -198,8 +225,10 @@ Reproduce everything below with:
 
 ```bash
 pip install -e .[dev]
-indice-bleu build 55 282          # UEFA Euro 2024, StatsBomb Open Data (~170 MB download)
-indice-bleu evaluate 55 282 --role W --draws 200
+indice-bleu build 7 27            # Ligue 1 2015/16, StatsBomb Open Data (377 matches)
+indice-bleu evaluate 7 27 --role W --draws 200
+indice-bleu build wyscout France  # Ligue 1 2017/18, also England, Germany, Italy, Spain
+indice-bleu evaluate wyscout France
 ```
 
 ### Test catalogue
@@ -208,7 +237,7 @@ indice-bleu evaluate 55 282 --role W --draws 200
 |---|---|---|
 | Unit tests on definitions | wrong football logic | all pass (`pytest`) |
 | Minutes integrity | provider timing errors inflating per-90 rates | every team-match ≤ 11 × match length |
-| Split-half reliability (odd vs even matches, Spearman-Brown) | rewarding noise | scored metrics ≥ 0.6 at the intended sample size |
+| Split-half reliability (odd vs even matches, within roles, Spearman-Brown) | rewarding noise | scored metrics ≥ 0.6 at the intended sample size |
 | Redundancy (Spearman ρ within role pool, n ≥ 20) | double counting | no scored pair with ρ ≥ 0.8 inside a role |
 | Weight sensitivity (Dirichlet, concentration 20) | conclusions that depend on our weighting opinion | a claim such as "top 3 in role" must hold across the 5–95 % rank interval |
 | Year-on-year stability | a score that is a season-specific artefact | higher than for raw goals + assists |
@@ -216,11 +245,123 @@ indice-bleu evaluate 55 282 --role W --draws 200
 | Context invariance (transfers) | a score that only measures the team | individual-rate profile correlation across a transfer > baseline |
 | Expert review / match audit | plausible-looking nonsense | logged disagreements investigated; event conclusions checked against video samples |
 
-The last four need multi-season league data and are not yet runnable. A metric
+Year-on-year stability, transfers and expert review are not done yet. A metric
 only keeps its weight in the score if it passes the reliability and redundancy
 checks at the intended sample size.
 
-### First results — UEFA Euro 2024 (methodology 0.1.0)
+### Results — methodology 0.4.0
+Built on four 2015/16 leagues (StatsBomb, 1,517 matches), always judging an
+idea on a league its weights were not learned from. Then locked (commit
+`96b69a6`) and tested once on five **unseen leagues, 2017/18** (Wyscout, 1,826
+matches). Rule set in advance: it becomes the default only if the whole 90 %
+interval of its gain over v0.2 is above zero.
+
+**How well do ratings from half the matches predict the npxG difference in
+the other half?** (correlation)
+
+| 2017/18, unseen | Ligue 1 | Premier League | Bundesliga | Serie A | La Liga | Mean |
+|---|---|---|---|---|---|---|
+| v0.2 | 0.38 | 0.39 | 0.40 | 0.43 | 0.33 | 0.386 |
+| v0.3 | 0.42 | **0.42** | 0.40 | 0.45 | 0.38 | 0.412 |
+| **v0.4** | **0.45** | 0.41 | 0.41 | **0.46** | 0.36 | **0.418** |
+| npxG + xA per 90 alone | 0.44 | 0.36 | **0.42** | 0.46 | **0.40** | 0.417 |
+
+| v0.4 minus | npxG difference (90 % interval) | Goal difference (90 % interval) |
+|---|---|---|
+| v0.2 | **+0.033 (+0.020 to +0.046)** | **+0.032 (+0.019 to +0.045)** |
+| v0.3 | +0.006 (−0.006 to +0.018) | +0.013 (+0.002 to +0.025) |
+| npxG + xA alone | +0.001 (−0.019 to +0.024) | +0.011 (−0.009 to +0.032) |
+
+* **Passed:** better than v0.2 in all five leagues.
+* **Level with plain npxG + xA**, where v0.2 trailed it. The score now explains
+  *how* a player contributes without predicting worse than the simple number.
+* **Repeats at least as well as v0.2:** headline reliability 0.73–0.83 against
+  0.66–0.79 here, and about the same in 2015/16 (0.76–0.84 against 0.75–0.82).
+* **What helped:** keeping the size of differences, and scoring fewer metrics.
+  Learned weights did not: each league wants different ones, and equal weights
+  did as well or better in leagues left out.
+* **Overlap:** npxG and box receptions exceed ρ 0.8 in 2 of 28 role-and-league
+  groups of 2015/16 (CM in England, FB in Italy), so both stay.
+
+The Wyscout data has no pressures, pressured passes or carries, and its xG is
+our own small model (`wyscout.py`), so this tests 7 of the 9 metrics. All
+nine leagues are now used up.
+
+### Earlier results — methodology 0.2.0
+
+v0.2 was designed on **Ligue 1 2015/16** (377 matches, 343 players with 900+
+minutes) and then checked, unchanged, on the **Premier League 2015/16** (380
+matches, 332 players). Both have 0 data-quality warnings.
+
+#### Split-half reliability (Ligue 1: 306 outfield players, ≥ 450 min in each half)
+v0.1 pooled all roles, which credits a metric for telling centre-backs from
+wingers. Reliability is now measured within roles, a stricter test.
+
+| Metric | Reliability | Decision |
+|---|---|---|
+| Pressures (padj) | 0.91 | keep |
+| **Value added by carrying** | 0.90 | **new** |
+| Turnover rate | 0.84 | keep |
+| Final-third pressures (padj) | 0.83 | keep |
+| Successful dribbles | 0.81 | keep |
+| **Value added by passing** | 0.79 | **new** |
+| Ball recoveries (padj) | 0.78 | keep |
+| Box receptions | 0.77 | keep |
+| npxG | 0.75 | keep |
+| Tackles + interceptions (padj) | 0.75 | keep |
+| Dribbled past | 0.70 | keep |
+| Pressured pass completion | 0.68 | keep |
+| xA | 0.67 | keep |
+| Progressive carries | 0.90 | replaced: ρ 0.83 with carry value |
+| Progressive passes | 0.86 | replaced: ρ 0.85 with pass value (DM) |
+| Carries into box | 0.82 | replaced: ρ 0.80 with carry value |
+| Passes into box | 0.73 | replaced: ρ 0.80 with pass value |
+| npxG per shot | 0.28 | **dropped: noise** |
+| Dribble success rate | 0.03 | **dropped: noise** |
+
+**Premier League check (297 players):** the dropped metrics are noise there
+too (dribble success 0.09, npxG per shot 0.36), and possession value repeats
+well (carrying 0.88, passing 0.83). npxG falls to 0.53, below the 0.6 bar.
+
+Charging players for failed passes was tried and rejected: among attackers
+reliability fell to 0.47, and it punishes those asked to take risks.
+
+#### Redundancy
+No scored pair reaches ρ 0.8 inside any role with 20+ players. The closest are
+the two pressure metrics (0.78, ST and CM) and pass value with xA (0.78, FB).
+In the Premier League two pairs do: the pressure metrics for ST (0.83, n = 38)
+and npxG with box receptions for CM (0.86, n = 23).
+v0.3 drops final-third pressures and keeps both of the second pair.
+
+#### Predictive validity
+Players were scored on half of the matches, and line-up averages used to
+predict the npxG difference of the other half (both directions). Players
+unseen in the first half count as average. Correlations, from
+`evaluation.predictive_validity`:
+
+| Predictor | Ligue 1 | Premier League | La Liga | Serie A |
+|---|---|---|---|---|
+| Indice Bleu v0.1 | 0.35 | 0.36 | 0.47 | **0.50** |
+| Indice Bleu v0.2 | 0.37 | 0.36 | 0.47 | **0.50** |
+| Indice Bleu v0.3 | 0.44* | 0.42* | 0.50 | 0.46 |
+| npxG + xA per 90 alone | 0.39 | **0.46** | **0.52** | 0.45 |
+| The team's own npxG difference | 0.40 | 0.41 | 0.46 | 0.48 |
+
+\* v0.3 learned its weights from these matches, so these two are flattering.
+Learned on one of the two leagues and tested on the other, it gets 0.43 and 0.42.
+
+* **v0.2 does not predict better than v0.1**, but it is cleaner: 13 metrics
+  instead of 17, none of them noise in Ligue 1.
+
+#### v0.3: weights learned from results
+v0.3 introduced sizes and learned one set of category weights from match
+results (`evaluation.learn_category_weights`), on Ligue 1 and the Premier League
+only. On unseen La Liga and Serie A 2015/16 (760 matches) it was level with v0.2:
+0.49 against 0.48 (interval of the gain −0.01 to +0.03), so it did not become the
+default. The reason led to v0.4: fitted separately, defending gets 3 % of the
+weight in La Liga and 38 % in Serie A, so one season cannot pin the weights down.
+
+### Pipeline checks — UEFA Euro 2024
 
 51 matches, all teams covered. After the minutes fix, **0 data-quality
 warnings**. Peer pools at ≥ 450 minutes: W 6, AM 3, ST 5, CM 1, DM 9, FB
@@ -244,67 +385,3 @@ largest equals exactly 11 × match length.
   goalkeeper event. Treating these as live play wrongly revived it. Only a
   restart or a controlled action now does so (25 cases remain, mostly
   recoveries after an injury clearance).
-
-#### Split-half reliability (104 players, ≥ 180 min in each half)
-
-| Metric | Reliability | Verdict |
-|---|---|---|
-| Pressures (padj) | 0.94 | stable trait |
-| Final-third pressures (padj) | 0.91 | stable |
-| Turnover rate | 0.90 | stable |
-| Carries into box | 0.86 | stable |
-| Progressive carries | 0.85 | stable |
-| Box receptions | 0.82 | stable |
-| Successful dribbles | 0.81 | stable |
-| npxG | 0.77 | acceptable |
-| xA | 0.70 | acceptable |
-| Passes into box | 0.70 | acceptable |
-| Progressive passes | 0.69 | acceptable |
-| Tackles + interceptions (padj) | 0.69 | acceptable |
-| Pressured pass completion | 0.59 | borderline |
-| Ball recoveries (padj) | 0.44 | weak |
-| Dribbled past | 0.43 | weak |
-| Dribble success rate | 0.19 | **noise at this sample** |
-| npxG per shot | −0.22 | **noise at this sample** |
-| *Goals − npxG (diagnostic)* | *0.34* | *confirms finishing is not scored* |
-
-**Action for v0.2:** stronger shrinkage, or a minimum sample, for dribble
-success and npxG/shot. Revisit recoveries and dribbled-past on league data.
-
-#### Redundancy
-The winger pool (n = 6) is too small, so the test pooled outfield roles
-(n = 47). That inflates correlations through role differences: wingers
-press high, dribble *and* turn the ball over more than centre-backs. Pairs
-with ρ ≥ 0.8 included carries-into-box ↔ successful dribbles (0.91) and
-turnover rate ↔ final-third pressures. **This must be re-run within roles on
-league data** before any metric is merged or dropped.
-
-The first version used turnovers per 90. It correlated with dribbling
-volume, which penalised ball-dominant players for having the ball, so it
-was replaced by **turnovers per on-ball action**.
-
-#### Weight sensitivity (wingers, 200 draws)
-
-| Player | Score | 5–95 % score | 5–95 % rank |
-|---|---|---|---|
-| Lamine Yamal | 71.8 | 67.5–77.1 | 1–1 |
-| Nico Williams | 64.8 | 62.4–67.5 | 2–2 |
-| Cody Gakpo | 54.0 | 50.9–57.3 | 3–3 |
-| Bukayo Saka | 44.1 | 37.1–50.1 | 4–5 |
-| Barış Alper Yılmaz | 36.8 | 32.5–41.6 | 4–5 |
-| Phil Foden | 28.6 | 23.9–32.4 | 6–6 |
-
-At the top, the ordering does not depend on the weights. Ranks 4–5 do, so
-the product must not claim an order between those two. The ordering is
-face-valid for the tournament: Yamal and Williams were the standout
-wide players. Foden's low score may reflect his role in England's system as much as his
-ability. That is exactly the output-versus-opportunity question that event
-data cannot settle on its own.
-
-#### Barcola smoke test
-112 minutes at Euro 2024 → `reliability: very low`, `in_peer_pool: false`.
-The profile leans toward carrying (progressive carries and carries into the
-box at the top of the pool after shrinkage). Two caveats are printed
-automatically: the minutes are below the threshold, and the pool has only 6
-players. **This is not evidence about Barcola.** It shows the system
-declining to over-claim.

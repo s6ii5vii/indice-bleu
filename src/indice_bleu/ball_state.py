@@ -1,4 +1,4 @@
-"""Ball state and team control from event data (methodology v0.1).
+"""Ball state and team control from event data.
 
 Touching the ball is not the same as controlling it. Each event is put into
 one class:

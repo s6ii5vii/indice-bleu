@@ -1,38 +1,42 @@
-"""The Indice Bleu score (methodology v0.1).
+"""The Indice Bleu score.
 
-Pipeline, for every measured & scored metric:
+For every metric the methodology lists:
 
 1. **Rate**: summed numerator / denominator (per 90 or per attempt).
 2. **Shrinkage**: ``(num + prior * k) / (den + k)`` where ``prior`` is the
    pooled rate of the player's peer group and ``k`` the metric's prior
    strength. Small samples are pulled toward the peer average instead of
-   producing extreme percentiles from 60 minutes of football.
-3. **Percentile** of the shrunk rate within the peer group (same primary
-   role, >= ``min_minutes_peer``). Lower-is-better metrics are inverted.
-4. **Category score** = weighted mean of metric percentiles.
-5. **Headline** = weighted mean of *measured* category scores using the
-   role's category weights. Categories with no measured metric (off-ball in
+   producing extreme results from 60 minutes of football.
+3. **Size**: distance from the average role peer (same primary role, >=
+   ``min_minutes_peer``), in units of the metric's spread among outfield
+   players. Positive is good, also for lower-is-better metrics.
+4. **Category** = mean size of its metrics.
+5. **Value** = weighted sum of the *measured* categories: equal weights in
+   v0.4, learned from match results in v0.3. It reads as npxG difference per
+   90 above the average peer. Categories with no measured metric (off-ball in
    event-only data) are excluded and reported through ``coverage``.
+6. **Scores** = percentiles of value and categories within the peer group.
+   Relative to the peer pool, never an absolute quality scale.
 
-The headline is an *average of percentiles*, not itself a percentile: 70
-means the player's measured metrics average the 70th percentile of his role
-peers, not that he outranks 70% of them. It is relative to the peer pool,
-never an absolute quality scale.
+v0.1 and v0.2 average metric *percentiles* with hand-set role weights instead
+of steps 3-6. That path stays so their scores can be reproduced.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import resources
 
 import numpy as np
 import pandas as pd
 
-from .metrics import CATEGORIES, REGISTRY, Metric, metric_num_den
+from .metrics import CATEGORIES, METRICS, REGISTRY, Metric, metric_num_den
 
 SCORED_CATEGORIES = [c for c in CATEGORIES if c != "context"]
+DEFAULT_VERSION = "v0.4"  # beat v0.2 on five unseen leagues (docs/methodology.md)
+OUTFIELD = ["CB", "FB", "DM", "CM", "AM", "W", "ST"]
 
 
 @dataclass
@@ -45,21 +49,31 @@ class Methodology:
     raw: dict
 
     @classmethod
-    def load(cls, version: str = "v0.1") -> "Methodology":
+    def load(cls, version: str = DEFAULT_VERSION) -> "Methodology":
         text = resources.files("indice_bleu.methodology").joinpath(f"{version}.json").read_text()
         return cls.from_dict(json.loads(text))
 
     @classmethod
     def from_dict(cls, d: dict) -> "Methodology":
+        weights = d["category_weights"]
+        if "attacking" in weights:  # one set for every role
+            weights = dict.fromkeys(OUTFIELD, weights)
         return cls(d["version"], d["min_minutes_peer"], d["reliability_k_minutes"],
-                   d["category_weights"], d.get("metric_weights", {}), d)
+                   weights, d.get("metric_weights", {}), d)
 
     @property
     def fingerprint(self) -> str:
         return hashlib.sha256(json.dumps(self.raw, sort_keys=True).encode()).hexdigest()[:12]
 
+    @property
+    def uses_size(self) -> bool:
+        return self.raw.get("scale") == "size"
+
     def scored_metrics(self) -> list[Metric]:
-        return [m for m in REGISTRY if m.scored and m.status == "measured"]
+        """Metrics listed in the config (v0.1 predates the list), with its prior strengths."""
+        names = self.raw.get("metrics") or [m.id for m in REGISTRY if m.scored]
+        prior = self.raw.get("prior_strength", {})
+        return [replace(METRICS[n], prior_strength=prior.get(n, METRICS[n].prior_strength)) for n in names]
 
 
 def _check_no_double_counting(metrics: list[Metric]) -> None:
@@ -100,7 +114,8 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
     """Score every player in ``agg`` against role peers.
 
     Returns a dict with ``metrics`` (long: one row per player x metric) and
-    ``scores`` (wide: one row per player with category & headline scores).
+    ``scores`` (wide: one row per player with category & headline scores),
+    plus ``categories``, the numbers that the category weights apply to.
     """
     method = method or Methodology.load()
     cw_all = category_weights or method.category_weights
@@ -109,12 +124,14 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
 
     agg = agg.reset_index(drop=True)
     in_pool = agg["minutes"] >= method.min_minutes_peer
+    outfield = (in_pool & agg["primary_role"].isin(OUTFIELD)).to_numpy()
     long_rows = []
     for m in metrics:
         num, den = metric_num_den(agg, m)
         k = m.prior_strength / 90.0 if m.denominator == "p90" else m.prior_strength
         shrunk = np.full(len(agg), np.nan)
         pct = np.full(len(agg), np.nan)
+        size = np.full(len(agg), np.nan)
         prior = pd.Series(np.nan, index=agg.index)
         for role, idx in agg.groupby("primary_role").groups.items():
             idx = np.asarray(idx)
@@ -124,40 +141,66 @@ def score_players(agg: pd.DataFrame, method: Methodology | None = None,
             pden = den.iloc[pool_idx].sum()
             pr = num.iloc[pool_idx].sum() / pden if pden > 0 else np.nan
             prior.iloc[idx] = pr
-            s = (num.iloc[idx].values + pr * k) / (den.iloc[idx].values + k)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                s = (num.iloc[idx].values + pr * k) / (den.iloc[idx].values + k)
             s = np.where(den.iloc[idx].values + k > 0, s, np.nan)
             shrunk[idx] = s
             pool_vals = shrunk[pool_idx]
             p = _midrank_percentile(s, pool_vals)
             pct[idx] = p if m.higher_is_better else 100.0 - p
+            if np.isfinite(pool_vals).any():
+                size[idx] = (s - np.nanmean(pool_vals)) * (1 if m.higher_is_better else -1)
+        spread = np.nanstd(size[outfield]) if np.isfinite(size[outfield]).any() else 0.0
+        size = size / spread if spread > 0 else np.full(len(agg), np.nan)
         with np.errstate(divide="ignore", invalid="ignore"):
             raw = np.where(den > 0, num / den, np.nan)
         long_rows.append(pd.DataFrame({
             "player_id": agg["player_id"].values, "metric": m.id, "category": m.category,
             "raw": raw, "num": num.values, "den": den.values, "prior": prior.values,
-            "shrunk": shrunk, "percentile": pct, "weight": method.metric_weights.get(m.id, 1.0),
+            "shrunk": shrunk, "percentile": pct, "size": size, "weight": method.metric_weights.get(m.id, 1.0),
         }))
     long = pd.concat(long_rows, ignore_index=True)
 
-    def wmean(g):
-        g = g.dropna(subset=["percentile"])
-        return np.average(g["percentile"], weights=g["weight"]) if len(g) and g["weight"].sum() > 0 else np.nan
-
-    cat = long.groupby(["player_id", "category"]).apply(wmean, include_groups=False).unstack("category")
+    basis = "size" if method.uses_size else "percentile"
+    used = long["weight"].where(long[basis].notna(), 0.0)
+    by = [long["player_id"], long["category"]]
+    cat = ((long[basis] * used).groupby(by).sum() / used.groupby(by).sum().replace(0, np.nan)).unstack("category")
     scores = agg[["player_id", "player", "team", "primary_role", "minutes", "matches"]].set_index("player_id")
-    scores = scores.join(cat)
-    for c in SCORED_CATEGORIES:
-        if c not in scores:
-            scores[c] = np.nan
-
-    scores["indice_bleu"], scores["coverage"] = headline_from_categories(scores, cw_all)
+    categories = cat.reindex(index=scores.index, columns=SCORED_CATEGORIES)
+    categories.insert(0, "primary_role", scores["primary_role"])
+    headline, _ = headline_from_categories(categories, cw_all)
+    if method.uses_size:
+        pool = pd.Series(in_pool.to_numpy(), index=scores.index)
+        scores = scores.join(peer_percentile(categories[SCORED_CATEGORIES], scores["primary_role"], pool))
+        total = {r: sum(w for c, w in cw.items() if c != "off_ball") for r, cw in cw_all.items()}
+        scores["value"] = headline * scores["primary_role"].map(total)
+        headline = peer_percentile(headline.to_frame("h"), scores["primary_role"], pool)["h"]
+    else:
+        scores = scores.join(categories[SCORED_CATEGORIES])
+    scores["indice_bleu"] = headline
+    # A category scored on 3 of its 5 metrics only counts as 3/5 measured.
+    share = (long["percentile"].notna().groupby([long["player_id"], long["category"]]).mean()
+             .unstack("category").reindex(index=scores.index, columns=SCORED_CATEGORIES).fillna(0.0))
+    weights = pd.DataFrame([cw_all.get(r, {}) for r in scores["primary_role"]], index=scores.index)
+    weights = weights.reindex(columns=SCORED_CATEGORIES).fillna(0.0)
+    scores["coverage"] = ((share * weights).sum(axis=1) / weights.sum(axis=1)).fillna(0.0)
     scores["peer_pool"] = scores["primary_role"].map(agg.loc[in_pool].groupby("primary_role").size()).fillna(0).astype(int)
     scores["in_peer_pool"] = scores["minutes"] >= method.min_minutes_peer
     scores["peer_min_minutes"] = method.min_minutes_peer
     scores["reliability"] = reliability(scores["minutes"], method.reliability_k_minutes)
     scores["reliability_label"] = scores["reliability"].map(reliability_label)
     scores["methodology"] = f"{method.version}+{method.fingerprint}"
-    return {"metrics": long, "scores": scores.reset_index()}
+    return {"metrics": long, "scores": scores.reset_index(), "categories": categories}
+
+
+def peer_percentile(values: pd.DataFrame, role: pd.Series, in_pool: pd.Series) -> pd.DataFrame:
+    """Percentile of each column among the pool players of the same role."""
+    out = pd.DataFrame(np.nan, index=values.index, columns=values.columns)
+    for ids in role.groupby(role).groups.values():
+        for c in values:
+            v = values.loc[ids, c].to_numpy(float)
+            out.loc[ids, c] = _midrank_percentile(v, v[in_pool.loc[ids].to_numpy()])
+    return out
 
 
 def headline_from_categories(scores: pd.DataFrame, category_weights: dict[str, dict[str, float]]):
